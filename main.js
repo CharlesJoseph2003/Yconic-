@@ -1,0 +1,180 @@
+const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
+const path = require('path');
+const { fork } = require('child_process');
+
+// Keep a global reference of the window object
+let mainWindow;
+let backendProcess;
+
+// Enable live reload for development
+if (process.env.NODE_ENV === 'development') {
+  require('electron-reload')(__dirname, {
+    electron: path.join(__dirname, '..', 'node_modules', '.bin', 'electron'),
+    hardResetMethod: 'exit'
+  });
+}
+
+function createWindow() {
+  // Create the browser window
+  mainWindow = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 800,
+    minHeight: 600,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      enableRemoteModule: false,
+      preload: path.join(__dirname, 'preload.js'),
+      sandbox: true,
+      webSecurity: true
+    },
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    show: false
+  });
+
+  // Load the app
+  if (process.env.NODE_ENV === 'development') {
+    mainWindow.loadURL('http://localhost:5173');
+    mainWindow.webContents.openDevTools();
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '../frontend/dist/index.html'));
+  }
+
+  // Show window when ready to prevent visual flash
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
+  });
+
+  // Handle window closed
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+function startBackendProcess() {
+  // Fork the backend process
+  const backendPath = path.join(__dirname, '../backend/dist/index.js');
+  backendProcess = fork(backendPath, [], {
+    stdio: 'pipe',
+    env: { ...process.env, NODE_ENV: process.env.NODE_ENV || 'production' }
+  });
+
+  backendProcess.on('message', (message) => {
+    // Forward messages from backend to renderer
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('backend-message', message);
+    }
+  });
+
+  backendProcess.on('error', (error) => {
+    console.error('Backend process error:', error);
+  });
+
+  backendProcess.on('exit', (code) => {
+    console.log(`Backend process exited with code ${code}`);
+    backendProcess = null;
+  });
+}
+
+// App event handlers
+app.whenReady().then(() => {
+  createWindow();
+  
+  // Start backend process in production
+  if (process.env.NODE_ENV !== 'development') {
+    startBackendProcess();
+  }
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (backendProcess) {
+    backendProcess.kill();
+  }
+  
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('before-quit', () => {
+  if (backendProcess) {
+    backendProcess.kill();
+  }
+});
+
+// Security: Prevent new window creation
+app.on('web-contents-created', (event, contents) => {
+  contents.on('new-window', (event, navigationUrl) => {
+    event.preventDefault();
+  });
+});
+
+// IPC Handlers for secure storage
+ipcMain.handle('secure-storage-set', async (event, key, value) => {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) {
+      throw new Error('Encryption not available');
+    }
+    
+    const encrypted = safeStorage.encryptString(JSON.stringify(value));
+    // Store encrypted data (implement your storage mechanism here)
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to store secure data:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('secure-storage-get', async (event, key) => {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) {
+      throw new Error('Encryption not available');
+    }
+    
+    // Retrieve encrypted data (implement your storage mechanism here)
+    // const encrypted = getStoredData(key);
+    // const decrypted = safeStorage.decryptString(encrypted);
+    // return JSON.parse(decrypted);
+    
+    return null; // Placeholder
+  } catch (error) {
+    console.error('Failed to retrieve secure data:', error);
+    return null;
+  }
+});
+
+// Forward IPC messages to backend process
+ipcMain.handle('backend-request', async (event, message) => {
+  return new Promise((resolve, reject) => {
+    if (!backendProcess) {
+      reject(new Error('Backend process not available'));
+      return;
+    }
+
+    const requestId = message.id;
+    
+    // Set up one-time listener for response
+    const responseHandler = (response) => {
+      if (response.id === requestId) {
+        backendProcess.off('message', responseHandler);
+        resolve(response);
+      }
+    };
+    
+    backendProcess.on('message', responseHandler);
+    backendProcess.send(message);
+    
+    // Timeout after 30 seconds
+    setTimeout(() => {
+      backendProcess.off('message', responseHandler);
+      reject(new Error('Backend request timeout'));
+    }, 30000);
+  });
+});

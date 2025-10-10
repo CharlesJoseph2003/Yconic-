@@ -1,0 +1,34 @@
+{
+  "name": "ai-assistant",
+  "version": "1.0.0",
+  "description": "Desktop AI Assistant with Electron and React",
+  "main": "packages/electron/main.js",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:electron\"",
+    "dev:frontend": "npm run dev --workspace=packages/frontend",
+    "dev:electron": "npm run dev --workspace=packages/electron",
+    "dev:backend": "npm run dev --workspace=packages/backend",
+    "build": "npm run build --workspace=packages/frontend && npm run build --workspace=packages/electron",
+    "build:frontend": "npm run build --workspace=packages/frontend",
+    "build:electron": "npm run build --workspace=packages/electron",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "postinstall": "npm run postinstall --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "keywords": [
+    "electron",
+    "react",
+    "ai",
+    "assistant",
+    "desktop"
+  ],
+  "author": "Manus AI",
+  "license": "MIT"
+}
