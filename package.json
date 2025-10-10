@@ -10,17 +10,19 @@
   "scripts": {
     "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:electron\"",
     "dev:frontend": "npm run dev --workspace=packages/frontend",
-    "dev:electron": "npm run dev --workspace=packages/electron",
+    "dev:electron": "cross-env NODE_ENV=development npm run dev --workspace=packages/electron",
     "dev:backend": "npm run dev --workspace=packages/backend",
-    "build": "npm run build --workspace=packages/frontend && npm run build --workspace=packages/electron",
+    "build": "npm run build:frontend && npm run build:backend && npm run build:electron",
     "build:frontend": "npm run build --workspace=packages/frontend",
+    "build:backend": "npm run build --workspace=packages/backend",
     "build:electron": "npm run build --workspace=packages/electron",
+    "install:all": "npm install && npm install --workspaces",
     "test": "npm run test --workspaces",
-    "lint": "npm run lint --workspaces",
-    "postinstall": "npm run postinstall --workspaces --if-present"
+    "lint": "npm run lint --workspaces"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3"
   },
   "keywords": [
     "electron",
