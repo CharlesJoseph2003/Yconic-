@@ -7,12 +7,13 @@ let mainWindow;
 let backendProcess;
 
 // Enable live reload for development
-if (process.env.NODE_ENV === 'development') {
-  require('electron-reload')(__dirname, {
-    electron: path.join(__dirname, '..', 'node_modules', '.bin', 'electron'),
-    hardResetMethod: 'exit'
-  });
-}
+// Disabled due to path resolution issues - restart manually when needed
+// if (process.env.NODE_ENV === 'development') {
+//   require('electron-reload')(__dirname, {
+//     electron: require('electron'),
+//     hardResetMethod: 'exit'
+//   });
+// }
 
 function createWindow() {
   // Create the browser window

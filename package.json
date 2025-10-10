@@ -8,9 +8,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:electron\"",
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:electron:wait\"",
     "dev:frontend": "npm run dev --workspace=packages/frontend",
     "dev:electron": "cross-env NODE_ENV=development npm run dev --workspace=packages/electron",
+    "dev:electron:wait": "wait-on http://localhost:3000 && npm run dev:electron",
     "dev:backend": "npm run dev --workspace=packages/backend",
     "build": "npm run build:frontend && npm run build:backend && npm run build:electron",
     "build:frontend": "npm run build --workspace=packages/frontend",
@@ -22,7 +23,8 @@
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
-    "cross-env": "^7.0.3"
+    "cross-env": "^7.0.3",
+    "wait-on": "^9.0.1"
   },
   "keywords": [
     "electron",
