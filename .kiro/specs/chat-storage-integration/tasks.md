@@ -246,46 +246,46 @@
     - Update conversation provider preference
     - _Requirements: 7.2, 7.3, 7.4_
 
-- [ ] 9. Create conversation sidebar component
-  - [ ] 9.1 Create ConversationList component
+- [x] 9. Create conversation sidebar component
+  - [x] 9.1 Create ConversationList component
     - Display list of conversations
     - Show conversation titles and timestamps
     - Highlight active conversation
     - _Requirements: 5.3_
 
-  - [ ] 9.2 Implement conversation selection
+  - [x] 9.2 Implement conversation selection
     - Handle click to switch conversations
     - Load messages for selected conversation
     - Update URL/state
     - _Requirements: 5.4_
 
-  - [ ] 9.3 Add conversation actions
+  - [x] 9.3 Add conversation actions
     - Add delete button with confirmation
     - Add rename/edit title functionality
     - Add export conversation option
     - _Requirements: 5.5, 8.1_
 
-  - [ ] 9.4 Implement search and filtering
+  - [x] 9.4 Implement search and filtering
     - Add search input for conversations
     - Filter conversations by title
     - Show empty state when no results
     - _Requirements: 11.3_
 
-- [ ] 10. Implement settings UI for chat storage
-  - [ ] 10.1 Add storage settings section
+- [x] 10. Implement settings UI for chat storage
+  - [x] 10.1 Add storage settings section
     - Display storage statistics (conversation count, message count, DB size)
     - Add "Compact Database" button
     - Show last compacted timestamp
     - _Requirements: 11.4_
 
-  - [ ] 10.2 Add export/backup UI
+  - [x] 10.2 Add export/backup UI
     - Add "Export All Conversations" button
     - Show format selection (encrypted/plaintext)
     - Display security warning for plaintext
     - Handle file save dialog
     - _Requirements: 8.1, 8.2, 8.3, 8.5_
 
-  - [ ] 10.3 Add data deletion UI
+  - [x] 10.3 Add data deletion UI
     - Add "Delete All Chat Data" button
     - Show confirmation dialog with warnings
     - Explain irreversibility
