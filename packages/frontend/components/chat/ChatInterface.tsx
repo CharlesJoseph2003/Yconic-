@@ -1,32 +1,29 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2, X, Image as ImageIcon, AlertCircle } from 'lucide-react'
+import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2, X, AlertCircle } from 'lucide-react'
+import OpenAI from 'openai'
 import { useApp } from '@/contexts/AppContext'
-import { useVoiceRecording } from '@/hooks/useVoiceRecording'
 import { useImageAttachment } from '@/hooks/useImageAttachment'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+
+const openai = new OpenAI({
+  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
+  dangerouslyAllowBrowser: true,
+})
 
 export function ChatInterface() {
   const { tasks, addTask } = useApp()
   const [message, setMessage] = useState('')
+  const [isRecording, setIsRecording] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
+  const [recordingDuration, setRecordingDuration] = useState(0)
+  const [voiceError, setVoiceError] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  
-  // Voice recording
-  const {
-    isRecording,
-    transcript,
-    duration,
-    audioLevel,
-    error: voiceError,
-    isSupported: isVoiceSupported,
-    startRecording,
-    stopRecording,
-    cancelRecording,
-  } = useVoiceRecording()
-  
+
   // Image attachments
   const {
     images,
@@ -44,23 +41,114 @@ export function ChatInterface() {
     scrollToBottom()
   }, [tasks])
 
-  // Update message when transcript changes
+  // Cleanup timer on unmount
   useEffect(() => {
-    if (transcript && !isRecording) {
-      setMessage(prev => prev + (prev ? ' ' : '') + transcript)
+    return () => {
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current)
+      }
     }
-  }, [transcript, isRecording])
+  }, [])
 
-  // Handle voice recording toggle
-  const handleVoiceToggle = async () => {
-    if (isRecording) {
-      stopRecording()
-    } else {
-      await startRecording()
+  const handleTranscription = async (chunks: Blob[]) => {
+    if (chunks.length === 0) return
+
+    setIsTyping(true)
+    const audioBlob = new Blob(chunks, { type: 'audio/webm' })
+    const audioFile = new File([audioBlob], 'audio.webm', {
+      type: 'audio/webm',
+    })
+
+    try {
+      const transcription = await openai.audio.transcriptions.create({
+        file: audioFile,
+        model: 'whisper-1',
+      })
+      setMessage(prev => prev + (prev ? ' ' : '') + transcription.text)
+      setVoiceError(null)
+    } catch (error) {
+      console.error('Error transcribing audio:', error)
+      setVoiceError('Failed to transcribe audio. Please try again.')
+    } finally {
+      setIsTyping(false)
     }
   }
 
-  // Handle file selection
+  const handleStartRecording = async () => {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        setVoiceError(null)
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        const mediaRecorder = new MediaRecorder(stream)
+        mediaRecorderRef.current = mediaRecorder
+
+        const localAudioChunks: Blob[] = []
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            localAudioChunks.push(event.data)
+          }
+        }
+
+        mediaRecorder.onstop = () => {
+          handleTranscription(localAudioChunks)
+          // Stop all tracks on the stream
+          stream.getTracks().forEach(track => track.stop())
+          // Clear timer
+          if (recordingTimerRef.current) {
+            clearInterval(recordingTimerRef.current)
+            recordingTimerRef.current = null
+          }
+          setRecordingDuration(0)
+        }
+
+        mediaRecorder.start()
+        setIsRecording(true)
+
+        // Start duration timer
+        recordingTimerRef.current = setInterval(() => {
+          setRecordingDuration(prev => prev + 1)
+        }, 1000)
+      } catch (err) {
+        console.error('Error accessing microphone:', err)
+        setVoiceError('Could not access microphone. Please check permissions.')
+      }
+    } else {
+      setVoiceError('Voice recording is not supported in this browser.')
+    }
+  }
+
+  const handleStopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop()
+      setIsRecording(false)
+    }
+  }
+
+  const handleCancelRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      // Stop without processing
+      mediaRecorderRef.current.ondataavailable = null
+      mediaRecorderRef.current.onstop = null
+      mediaRecorderRef.current.stop()
+      setIsRecording(false)
+      
+      // Clear timer
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current)
+        recordingTimerRef.current = null
+      }
+      setRecordingDuration(0)
+    }
+  }
+
+  const handleMicClick = () => {
+    if (isRecording) {
+      handleStopRecording()
+    } else {
+      handleStartRecording()
+    }
+  }
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (files && files.length > 0) {
@@ -72,12 +160,11 @@ export function ChatInterface() {
     }
   }
 
-  // Handle send message
   const handleSendMessage = async () => {
     if (!message.trim() && images.length === 0) return
 
     setIsTyping(true)
-    
+
     try {
       // Create a new task with images
       const newTask = {
@@ -92,7 +179,7 @@ export function ChatInterface() {
           size: img.size,
         })),
       }
-      
+
       addTask(newTask)
       setMessage('')
       clearImages()
@@ -116,7 +203,7 @@ export function ChatInterface() {
       // Cmd/Ctrl + Shift + V for voice
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'V') {
         e.preventDefault()
-        handleVoiceToggle()
+        handleMicClick()
       }
       // Cmd/Ctrl + Shift + A for attachments
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'A') {
@@ -126,13 +213,13 @@ export function ChatInterface() {
       // Escape to cancel recording
       if (e.key === 'Escape' && isRecording) {
         e.preventDefault()
-        cancelRecording()
+        handleCancelRecording()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isRecording, cancelRecording])
+  }, [isRecording])
 
   // Format duration
   const formatDuration = (seconds: number) => {
@@ -150,13 +237,17 @@ export function ChatInterface() {
             <Bot className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
             <h3 className="text-lg font-medium mb-2">Welcome to Julie</h3>
             <p className="text-muted-foreground max-w-md mx-auto">
-              I'm here to help you with various tasks. You can ask me questions, 
-              request actions, or connect to different services. What would you like to do?
+              I'm here to help you with various tasks. You can ask me questions,
+              request actions, or connect to different services. What would you
+              like to do?
             </p>
           </div>
         ) : (
           tasks.map((task) => (
-            <div key={task.id} className="space-y-4 animate-in slide-in-from-bottom">
+            <div
+              key={task.id}
+              className="space-y-4 animate-in slide-in-from-bottom"
+            >
               {/* User Message */}
               <div className="flex justify-end">
                 <div className="max-w-[80%] p-4 bg-primary text-primary-foreground rounded-lg">
@@ -184,10 +275,10 @@ export function ChatInterface() {
                           ))}
                         </div>
                       )}
-                      
+
                       {/* Text */}
                       {task.title && <p>{task.title}</p>}
-                      
+
                       <p className="text-xs opacity-70">
                         {new Date(task.createdAt).toLocaleTimeString()}
                       </p>
@@ -203,17 +294,23 @@ export function ChatInterface() {
                   <div className="flex items-start space-x-3">
                     <Bot className="w-5 h-5 flex-shrink-0 text-primary" />
                     <div className="flex-1">
-                      <span className={`inline-block px-2 py-1 rounded text-xs mb-2 ${
-                        task.status === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                        task.status === 'in-progress' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
-                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
-                      }`}>
+                      <span
+                        className={`inline-block px-2 py-1 rounded text-xs mb-2 ${
+                          task.status === 'completed'
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                            : task.status === 'in-progress'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                        }`}
+                      >
                         {task.status}
                       </span>
                       <p className="text-muted-foreground">
-                        {task.status === 'pending' ? 'Task received and queued' : 
-                         task.status === 'in-progress' ? 'Working on your request...' :
-                         'Task completed successfully'}
+                        {task.status === 'pending'
+                          ? 'Task received and queued'
+                          : task.status === 'in-progress'
+                            ? 'Working on your request...'
+                            : 'Task completed successfully'}
                       </p>
                     </div>
                   </div>
@@ -222,7 +319,7 @@ export function ChatInterface() {
             </div>
           ))
         )}
-        
+
         {isTyping && (
           <div className="flex justify-start animate-in fade-in">
             <div className="p-4 bg-card border border-border rounded-lg">
@@ -230,14 +327,20 @@ export function ChatInterface() {
                 <Bot className="w-5 h-5 text-primary" />
                 <div className="flex space-x-1">
                   <div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                  <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+                  <div
+                    className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                    style={{ animationDelay: '0.1s' }}
+                  />
+                  <div
+                    className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                    style={{ animationDelay: '0.2s' }}
+                  />
                 </div>
               </div>
             </div>
           </div>
         )}
-        
+
         <div ref={messagesEndRef} />
       </div>
 
@@ -253,32 +356,19 @@ export function ChatInterface() {
 
         {/* Recording Indicator */}
         {isRecording && (
-          <div className="flex items-center space-x-3 p-3 bg-red-50 dark:bg-red-950 rounded-lg animate-in fade-in">
+          <div className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-950 rounded-lg animate-in fade-in">
             <div className="flex items-center space-x-2">
               <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
               <span className="text-sm font-medium text-red-700 dark:text-red-300">
-                Recording {formatDuration(duration)}
+                Recording {formatDuration(recordingDuration)}
               </span>
             </div>
-            
-            {/* Audio Level Visualization */}
-            <div className="flex-1 flex items-center space-x-1 h-8">
-              {[...Array(20)].map((_, i) => (
-                <div
-                  key={i}
-                  className="flex-1 bg-red-400 dark:bg-red-600 rounded-full transition-all"
-                  style={{
-                    height: `${Math.max(4, audioLevel * 100 * (Math.random() * 0.5 + 0.5))}%`,
-                  }}
-                />
-              ))}
-            </div>
-            
+
             <button
-              onClick={cancelRecording}
+              onClick={handleCancelRecording}
               className="text-sm text-red-700 dark:text-red-300 hover:underline"
             >
-              Cancel
+              Cancel (Esc)
             </button>
           </div>
         )}
@@ -323,7 +413,7 @@ export function ChatInterface() {
             className="hidden"
             aria-label="Attach images"
           />
-          
+
           {/* Attachment button */}
           <button
             onClick={() => fileInputRef.current?.click()}
@@ -333,7 +423,7 @@ export function ChatInterface() {
           >
             <Paperclip className="w-4 h-4" />
           </button>
-          
+
           {/* Text input */}
           <div className="flex-1">
             <textarea
@@ -347,25 +437,23 @@ export function ChatInterface() {
               aria-label="Message input"
             />
           </div>
-          
+
           {/* Voice button */}
-          {isVoiceSupported && (
-            <button
-              onClick={handleVoiceToggle}
-              className={`p-2 rounded-lg transition-colors ${
-                isRecording 
-                  ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400' 
-                  : 'hover:bg-accent'
-              }`}
-              title={`${isRecording ? 'Stop' : 'Start'} recording (Cmd/Ctrl + Shift + V)`}
-              aria-label={`${isRecording ? 'Stop' : 'Start'} voice recording`}
-            >
-              {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            </button>
-          )}
-          
+          <button
+            onClick={handleMicClick}
+            className={`p-2 rounded-lg transition-colors ${
+              isRecording
+                ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400 animate-pulse'
+                : 'hover:bg-accent'
+            }`}
+            title={`${isRecording ? 'Stop' : 'Start'} recording (Cmd/Ctrl + Shift + V)`}
+            aria-label={`${isRecording ? 'Stop' : 'Start'} voice recording`}
+          >
+            {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
+
           {/* Send button */}
-          <button 
+          <button
             onClick={handleSendMessage}
             disabled={(!message.trim() && images.length === 0) || isTyping}
             className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -381,7 +469,7 @@ export function ChatInterface() {
 
         {/* Keyboard shortcuts hint */}
         <div className="text-xs text-muted-foreground text-center">
-          Press <kbd className="px-1 py-0.5 bg-muted rounded">⌘/Ctrl + Shift + V</kbd> for voice, 
+          Press <kbd className="px-1 py-0.5 bg-muted rounded">⌘/Ctrl + Shift + V</kbd> for voice,
           <kbd className="px-1 py-0.5 bg-muted rounded ml-1">⌘/Ctrl + Shift + A</kbd> for attachments
         </div>
       </div>
