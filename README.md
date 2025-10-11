@@ -4,10 +4,17 @@ A powerful desktop AI assistant built with **Electron**, **Next.js**, and **Type
 
 ## 🚀 Features
 
-- **Multi-Service AI Integration** - Connect to OpenAI, Anthropic, Google, and custom APIs
+### 🔑 Bring Your Own API Keys (BYOK)
+- **Secure Key Management** - Store your own API keys with OS-level encryption
+- **Multi-Provider Support** - OpenAI (GPT-4), Anthropic (Claude), Google AI (Gemini)
+- **Real-time Validation** - Test connections before saving
+- **Onboarding Wizard** - Guided setup for first-time users
+- **Key Sanitization** - Automatic masking in logs and UI
+
+### 🎯 Core Features
 - **Desktop Application** - Native desktop experience with Electron
 - **Modern UI** - Built with Next.js 14 and Tailwind CSS
-- **Secure Storage** - API keys encrypted using OS-level security
+- **Secure Storage** - API keys encrypted using OS-level security (Keychain/DPAPI/libsecret)
 - **Task Management** - Track and manage AI assistant tasks
 - **Service Connectors** - Easy integration with external services
 - **TypeScript** - Full type safety across the application
@@ -77,16 +84,28 @@ npm run lint                # Run linters
 ├── packages/
 │   ├── frontend/          # Next.js application
 │   │   ├── app/          # Next.js App Router pages
+│   │   │   └── api-keys/ # API key management page
 │   │   ├── components/   # React components
+│   │   │   ├── ApiKeyManager.tsx      # Main API key UI
+│   │   │   ├── OnboardingWizard.tsx   # First-run wizard
+│   │   │   └── DataCleanup.tsx        # Key cleanup utility
 │   │   ├── contexts/     # React contexts
 │   │   ├── lib/          # Utilities and services
 │   │   └── styles/       # Global styles
 │   ├── electron/         # Electron main process
 │   │   ├── main.js       # Main process entry
-│   │   └── preload.js    # Preload script (IPC bridge)
+│   │   ├── preload.js    # Preload script (IPC bridge)
+│   │   └── secureStorage.js  # Secure key storage
 │   └── backend/          # Backend Node.js process
-│       └── src/          # Backend source code
+│       └── src/
+│           ├── config/   # Provider configurations
+│           ├── providers/    # AI provider implementations
+│           ├── services/     # API key service
+│           ├── utils/        # Validation & logging
+│           └── errors/       # Error handling
 ├── .kiro/                # Kiro IDE configuration
+│   └── specs/
+│       └── byok-api-keys/   # BYOK feature spec
 └── docs/                 # Documentation
 ```
 
@@ -183,12 +202,33 @@ MIT License - see [LICENSE](LICENSE) file for details
 - Desktop powered by [Electron](https://www.electronjs.org/)
 - Icons from [Lucide](https://lucide.dev/)
 
+## 🔑 API Key Management
+
+The application supports Bring Your Own API Keys (BYOK) for:
+
+- **OpenAI** - GPT-4, GPT-3.5 Turbo
+- **Anthropic** - Claude 3 (Opus, Sonnet, Haiku)
+- **Google AI** - Gemini Pro, Gemini Pro Vision
+
+### Getting Started with BYOK
+
+1. Navigate to Settings → API Keys
+2. Follow the onboarding wizard (first time)
+3. Click "Add API Key"
+4. Select your provider
+5. Paste your API key
+6. Test the connection
+7. Save and start using AI features!
+
+See [BYOK_FEATURE_SUMMARY.md](BYOK_FEATURE_SUMMARY.md) for detailed documentation.
+
 ## 📞 Support
 
 For issues and questions:
 - Open an issue on GitHub
 - Check [TESTING.md](TESTING.md) for common problems
 - Review [SECURITY.md](SECURITY.md) for security concerns
+- See [BYOK_FEATURE_SUMMARY.md](BYOK_FEATURE_SUMMARY.md) for API key help
 
 ---
 
