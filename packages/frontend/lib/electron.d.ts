@@ -42,6 +42,29 @@ export interface ElectronAPI {
     getServerInfo: (serverId: string) => Promise<{ success: boolean; server?: any; error?: string }>
     searchServers: (query: string) => Promise<{ success: boolean; servers?: any[]; error?: string }>
   }
+  
+  chat: {
+    // Conversations
+    createConversation: (title: string, provider: string) => Promise<{ success: boolean; conversationId?: string; error?: string }>
+    getConversations: (limit?: number, offset?: number) => Promise<{ success: boolean; conversations?: any[]; error?: string }>
+    deleteConversation: (conversationId: string) => Promise<{ success: boolean; error?: string }>
+    updateTitle: (conversationId: string, title: string) => Promise<{ success: boolean; error?: string }>
+    
+    // Messages
+    sendMessage: (conversationId: string, message: any, options?: any) => Promise<{ success: boolean; userMessageId?: string; assistantMessageId?: string; response?: any; error?: string }>
+    getMessages: (conversationId: string, limit?: number, offset?: number) => Promise<{ success: boolean; messages?: any[]; error?: string }>
+    
+    // Providers
+    getProviders: () => Promise<{ success: boolean; providers?: any[]; error?: string }>
+    validateProvider: (providerId: string) => Promise<{ success: boolean; isValid?: boolean; error?: string }>
+    
+    // Maintenance
+    exportConversation: (conversationId: string, format?: string) => Promise<{ success: boolean; data?: any; error?: string }>
+    exportAllData: (format?: string) => Promise<{ success: boolean; data?: any; error?: string }>
+    compactDatabase: () => Promise<{ success: boolean; error?: string }>
+    getStats: () => Promise<{ success: boolean; stats?: any; error?: string }>
+    deleteAllData: () => Promise<{ success: boolean; error?: string }>
+  }
 }
 
 export interface BackendMessage {

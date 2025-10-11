@@ -69,6 +69,30 @@ contextBridge.exposeInMainWorld('electronAPI', {
     showOpenDialog: (options) => ipcRenderer.invoke('dialog-show-open', options),
     showSaveDialog: (options) => ipcRenderer.invoke('dialog-show-save', options),
   },
+
+  // Chat storage operations
+  chat: {
+    // Conversations
+    createConversation: (title, provider) => ipcRenderer.invoke('chat:createConversation', title, provider),
+    getConversations: (limit, offset) => ipcRenderer.invoke('chat:getConversations', limit, offset),
+    deleteConversation: (conversationId) => ipcRenderer.invoke('chat:deleteConversation', conversationId),
+    updateTitle: (conversationId, title) => ipcRenderer.invoke('chat:updateTitle', conversationId, title),
+    
+    // Messages
+    sendMessage: (conversationId, message, options) => ipcRenderer.invoke('chat:sendMessage', conversationId, message, options),
+    getMessages: (conversationId, limit, offset) => ipcRenderer.invoke('chat:getMessages', conversationId, limit, offset),
+    
+    // Providers
+    getProviders: () => ipcRenderer.invoke('chat:getProviders'),
+    validateProvider: (providerId) => ipcRenderer.invoke('chat:validateProvider', providerId),
+    
+    // Maintenance
+    exportConversation: (conversationId, format) => ipcRenderer.invoke('chat:exportConversation', conversationId, format),
+    exportAllData: (format) => ipcRenderer.invoke('chat:exportAllData', format),
+    compactDatabase: () => ipcRenderer.invoke('chat:compactDatabase'),
+    getStats: () => ipcRenderer.invoke('chat:getStats'),
+    deleteAllData: () => ipcRenderer.invoke('chat:deleteAllData'),
+  },
 });
 
 // Security: Remove any Node.js APIs from the window object
