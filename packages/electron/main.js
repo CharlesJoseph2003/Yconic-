@@ -118,13 +118,19 @@ function startWakeListener() {
     (process.platform === 'win32' ? 'python' : 'python3');
   const scriptPath = path.join(__dirname, 'voice', 'wake_listener.py');
 
+  // Check if wake listener script exists
+  if (!fs.existsSync(scriptPath)) {
+    console.log('[WakeListener] Voice features not available (script not found)');
+    return;
+  }
+
   try {
     wakeListenerProcess = spawn(pythonExecutable, [scriptPath], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env }
     });
   } catch (error) {
-    console.error('Failed to spawn wake listener process:', error);
+    console.log('[WakeListener] Voice features disabled (optional):', error.message);
     wakeListenerProcess = null;
     return;
   }
@@ -139,11 +145,15 @@ function startWakeListener() {
   });
 
   wakeListenerProcess.stderr.on('data', (data) => {
-    console.error(`[WakeListener] ${data.toString().trim()}`);
+    const errorMsg = data.toString().trim();
+    // Only log if it's not a module import error (optional dependency)
+    if (!errorMsg.includes('ModuleNotFoundError') && !errorMsg.includes('No module named')) {
+      console.error(`[WakeListener] ${errorMsg}`);
+    }
   });
 
   wakeListenerProcess.on('error', (error) => {
-    console.error('Wake listener process error:', error);
+    console.log('[WakeListener] Voice features disabled:', error.message);
   });
 
   wakeListenerProcess.on('exit', (code, signal) => {
@@ -151,9 +161,12 @@ function startWakeListener() {
       handleWakeListenerLine(wakeListenerStdoutBuffer);
       wakeListenerStdoutBuffer = '';
     }
-    console.log(
-      `Wake listener exited with code ${code ?? 'null'} signal ${signal ?? 'null'}`
-    );
+    // Only log if it's not an expected exit (missing dependencies)
+    if (code !== 0 && code !== 1) {
+      console.log(`[WakeListener] Exited with code ${code ?? 'null'} signal ${signal ?? 'null'}`);
+    } else if (code === 1) {
+      console.log('[WakeListener] Voice features unavailable (optional dependencies missing)');
+    }
     wakeListenerProcess = null;
   });
 }
@@ -215,11 +228,17 @@ app.whenReady().then(async () => {
   }
 
   if (process.platform === 'darwin' && app.dock) {
-    const dockIcon = nativeImage.createFromPath(dockIconPath);
-    if (!dockIcon.isEmpty()) {
-      app.dock.setIcon(dockIcon);
+    // Check if icon file exists before trying to load it
+    if (fs.existsSync(dockIconPath)) {
+      const dockIcon = nativeImage.createFromPath(dockIconPath);
+      if (!dockIcon.isEmpty()) {
+        app.dock.setIcon(dockIcon);
+        console.log('[Icon] Dock icon loaded successfully');
+      } else {
+        console.log('[Icon] Using default dock icon (icon file could not be loaded)');
+      }
     } else {
-      console.warn('Failed to load macOS dock icon from', dockIconPath);
+      console.log('[Icon] Using default dock icon (icon file not found at:', dockIconPath, ')');
     }
   }
 

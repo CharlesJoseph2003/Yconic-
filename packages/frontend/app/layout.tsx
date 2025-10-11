@@ -6,7 +6,7 @@ import '@/styles/globals.css'
 
 export const metadata: Metadata = {
   title: 'Julie',
-  description: 'Julie - Your Personal AI Agent',
+  description: 'Julie - Your Personal AI Assistant',
 }
 
 export default function RootLayout({

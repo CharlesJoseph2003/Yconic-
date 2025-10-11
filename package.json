@@ -1,7 +1,7 @@
 {
   "name": "julie",
   "version": "1.0.0",
-  "description": "Julie - Your Personal AI Agent",
+  "description": "Julie - Your Personal AI Assistant",
   "main": "packages/electron/main.js",
   "private": true,
   "workspaces": [
@@ -13,11 +13,16 @@
     "dev:electron": "cross-env NODE_ENV=development npm run dev --workspace=packages/electron",
     "dev:electron:wait": "wait-on http://localhost:3000 && npm run dev:electron",
     "dev:backend": "npm run dev --workspace=packages/backend",
+    "backend:install": "cd packages/backend && pip3 install -r requirements.txt",
+    "backend:dev": "cd packages/backend && python3 run.py",
+    "backend:start": "cd packages/backend && python3 run.py",
+    "start": "concurrently \"npm run backend:start\" \"npm run dev:frontend\"",
+    "start:all": "./scripts/start.sh",
     "build": "npm run build:frontend && npm run build:backend && npm run build:electron",
     "build:frontend": "npm run build --workspace=packages/frontend",
     "build:backend": "npm run build --workspace=packages/backend",
     "build:electron": "npm run build --workspace=packages/electron",
-    "install:all": "npm install && npm install --workspaces",
+    "install:all": "npm install && npm install --workspaces && npm run backend:install",
     "test": "npm run test --workspaces",
     "lint": "npm run lint --workspaces"
   },

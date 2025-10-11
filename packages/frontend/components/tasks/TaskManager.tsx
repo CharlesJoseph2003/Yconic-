@@ -36,7 +36,7 @@ export function TaskManager() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="max-w-6xl mx-auto p-6 space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="p-4 bg-card border border-border rounded-lg">

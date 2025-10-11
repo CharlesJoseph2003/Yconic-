@@ -8,10 +8,10 @@ import {
   Settings, 
   Zap, 
   History, 
-  Bot,
   Plug,
   Key
 } from 'lucide-react'
+import { LogoIcon } from '@/components/ui/logo'
 import { useApp } from '@/contexts/AppContext'
 import {
   Sidebar,
@@ -54,13 +54,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center space-x-3 px-2 py-2">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <Bot className="w-5 h-5 text-primary-foreground" />
-          </div>
-          <div className="group-data-[collapsible=icon]:hidden">
-            <h1 className="font-semibold text-sidebar-foreground">Julie</h1>
-            <p className="text-xs text-sidebar-foreground/60">Your personal agent</p>
-          </div>
+          <LogoIcon size={32} />
         </div>
       </SidebarHeader>
 
