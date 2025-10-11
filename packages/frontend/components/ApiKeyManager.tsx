@@ -375,8 +375,13 @@ export function ApiKeyManager() {
       </div>
 
       {/* Add Dialog */}
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+      <Dialog open={showAddDialog} onOpenChange={(open) => {
+        setShowAddDialog(open)
+        if (!open) {
+          resetForm()
+        }
+      }}>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add New API Key</DialogTitle>
             <DialogDescription>
@@ -396,7 +401,7 @@ export function ApiKeyManager() {
                 <SelectTrigger id="provider">
                   <SelectValue placeholder="Select a provider" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="z-[100]">
                   {SUPPORTED_PROVIDERS.map((provider) => (
                     <SelectItem key={provider.id} value={provider.id}>
                       {provider.icon} {provider.displayName}
