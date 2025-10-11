@@ -72,72 +72,72 @@
     - Link to provider documentation
     - _Requirements: 5.2, 5.6_
 
-- [ ] 6. Integrate API key system with existing backend
-  - [ ] 6.1 Update backend message handlers
+- [x] 6. Integrate API key system with existing backend
+  - [x] 6.1 Update backend message handlers
     - Modify existing IPC handlers to use API key service
     - Add api-key-test message handler
     - Update error handling to include API key errors
     - _Requirements: 4.2, 6.1_
   
-  - [ ] 6.2 Implement AI request flow with BYOK
+  - [x] 6.2 Implement AI request flow with BYOK
     - Retrieve API key from service before making requests
     - Pass key to provider implementation
     - Handle authentication errors gracefully
     - _Requirements: 2.4, 4.4, 6.1_
 
-- [ ] 7. Add error handling and user feedback
-  - [ ] 7.1 Create error types and custom error class
+- [x] 7. Add error handling and user feedback
+  - [x] 7.1 Create error types and custom error class
     - Define APIKeyErrorType enum
     - Create APIKeyError class with type and details
     - _Requirements: 6.1, 6.2, 6.3_
   
-  - [ ] 7.2 Implement UI error display
+  - [x] 7.2 Implement UI error display
     - Add inline validation errors in input fields
     - Create error notification component
     - Display helpful error messages with recovery actions
     - _Requirements: 5.5, 6.1, 6.4_
   
-  - [ ] 7.3 Add logging with key sanitization
+  - [x] 7.3 Add logging with key sanitization
     - Implement key masking in all log statements
     - Sanitize error messages to remove sensitive data
     - _Requirements: 4.4, 7.3_
 
-- [ ] 8. Implement first-run experience
-  - [ ] 8.1 Create onboarding wizard for API key setup
+- [x] 8. Implement first-run experience
+  - [x] 8.1 Create onboarding wizard for API key setup
     - Build welcome screen explaining BYOK
     - Add step-by-step provider selection
     - Include links to obtain API keys
     - _Requirements: 6.4, 5.6_
   
-  - [ ] 8.2 Add detection for missing API keys
+  - [x] 8.2 Add detection for missing API keys
     - Check for configured keys on app start
     - Show setup prompt when no keys are configured
     - Allow skipping for later configuration
     - _Requirements: 2.5, 6.4_
 
-- [ ] 9. Add security and cleanup features
-  - [ ] 9.1 Implement memory cleanup
+- [x] 9. Add security and cleanup features
+  - [x] 9.1 Implement memory cleanup
     - Clear keys from memory after use in backend
     - Clear cache on app close
     - _Requirements: 4.3, 7.2_
   
-  - [ ] 9.2 Add key deletion confirmation
+  - [x] 9.2 Add key deletion confirmation
     - Create confirmation dialog for key deletion
     - Warn about impact of deletion
     - _Requirements: 1.5_
   
-  - [ ] 9.3 Implement uninstall cleanup option
+  - [x] 9.3 Implement uninstall cleanup option
     - Detect app uninstall (where possible)
     - Provide manual cleanup instructions
     - _Requirements: 7.5_
 
-- [ ] 10. Wire everything together and test end-to-end
-  - [ ] 10.1 Connect UI to backend through IPC
+- [x] 10. Wire everything together and test end-to-end
+  - [x] 10.1 Connect UI to backend through IPC
     - Verify all IPC channels work correctly
     - Test error propagation from backend to UI
     - _Requirements: All_
   
-  - [ ] 10.2 Test complete user flows
+  - [x] 10.2 Test complete user flows
     - Test adding a new API key
     - Test testing connection with valid/invalid keys
     - Test using API key for actual AI requests
@@ -145,7 +145,7 @@
     - Test error scenarios (network errors, invalid keys, rate limits)
     - _Requirements: All_
   
-  - [ ] 10.3 Verify security measures
+  - [x] 10.3 Verify security measures
     - Confirm keys are encrypted at rest
     - Verify keys are not logged in plain text
     - Test that keys are cleared from memory

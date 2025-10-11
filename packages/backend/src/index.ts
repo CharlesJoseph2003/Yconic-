@@ -210,7 +210,7 @@ async function handleMessage(message: Message): Promise<BackendResponse> {
 
         // Test connection
         const result = await providerImpl.testConnection(key)
-        
+
         return {
           id,
           success: result.isValid,
@@ -223,6 +223,74 @@ async function handleMessage(message: Message): Promise<BackendResponse> {
           id,
           success: false,
           error: (error as Error).message,
+        }
+      }
+
+    case 'ai-request':
+      try {
+        const { provider, prompt, options } = payload
+
+        // Check if we have the API key cached
+        let apiKey = apiKeys.get(provider)
+
+        if (!apiKey) {
+          return {
+            id,
+            success: false,
+            error: `No API key configured for ${provider}. Please add your API key in settings.`,
+          }
+        }
+
+        // Get provider implementation
+        const providerImpl = getProvider(provider)
+        if (!providerImpl) {
+          return {
+            id,
+            success: false,
+            error: `Provider ${provider} not supported`,
+          }
+        }
+
+        // Make the AI request
+        const result = await providerImpl.makeRequest(apiKey, prompt, options)
+
+        return {
+          id,
+          success: true,
+          payload: result,
+        }
+      } catch (error: any) {
+        // Handle authentication errors
+        if (error.message?.includes('401') || error.message?.includes('unauthorized')) {
+          return {
+            id,
+            success: false,
+            error: 'Invalid API key. Please verify your API key in settings.',
+          }
+        }
+
+        // Handle rate limit errors
+        if (error.message?.includes('429') || error.message?.includes('rate limit')) {
+          return {
+            id,
+            success: false,
+            error: 'Rate limit exceeded. Please try again later.',
+          }
+        }
+
+        // Handle insufficient credits
+        if (error.message?.includes('402') || error.message?.includes('insufficient')) {
+          return {
+            id,
+            success: false,
+            error: 'Insufficient credits. Please check your account balance.',
+          }
+        }
+
+        return {
+          id,
+          success: false,
+          error: error.message || 'AI request failed',
         }
       }
 

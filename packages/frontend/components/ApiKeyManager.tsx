@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Plus, Eye, EyeOff, Trash2, Key, Shield, CheckCircle, AlertCircle, Loader2, ExternalLink } from 'lucide-react'
+import { OnboardingWizard } from './OnboardingWizard'
 
 interface ProviderConfig {
   id: string
@@ -62,6 +63,8 @@ interface ApiKey {
 export function ApiKeyManager() {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([])
   const [showAddDialog, setShowAddDialog] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(false)
+  const [hasCheckedKeys, setHasCheckedKeys] = useState(false)
   const [selectedProvider, setSelectedProvider] = useState<string>('')
   const [keyInput, setKeyInput] = useState('')
   const [showKey, setShowKey] = useState(false)
@@ -75,6 +78,17 @@ export function ApiKeyManager() {
   useEffect(() => {
     loadApiKeys()
   }, [])
+
+  // Check if we should show onboarding
+  useEffect(() => {
+    if (hasCheckedKeys && apiKeys.length === 0) {
+      // Show onboarding only on first visit (check localStorage)
+      const hasSeenOnboarding = localStorage.getItem('hasSeenApiKeyOnboarding')
+      if (!hasSeenOnboarding) {
+        setShowOnboarding(true)
+      }
+    }
+  }, [hasCheckedKeys, apiKeys])
 
   // Validate key format in real-time
   useEffect(() => {
@@ -96,10 +110,23 @@ export function ApiKeyManager() {
         if (result.success && result.providers) {
           setApiKeys(result.providers)
         }
+        setHasCheckedKeys(true)
       }
     } catch (err) {
       console.error('Failed to load API keys:', err)
+      setHasCheckedKeys(true)
     }
+  }
+
+  const handleOnboardingComplete = () => {
+    localStorage.setItem('hasSeenApiKeyOnboarding', 'true')
+    setShowOnboarding(false)
+    setShowAddDialog(true)
+  }
+
+  const handleOnboardingSkip = () => {
+    localStorage.setItem('hasSeenApiKeyOnboarding', 'true')
+    setShowOnboarding(false)
   }
 
   const handleTestConnection = async () => {
@@ -190,6 +217,14 @@ export function ApiKeyManager() {
 
   return (
     <div className="space-y-6">
+      {/* Onboarding Wizard */}
+      {showOnboarding && (
+        <OnboardingWizard
+          onComplete={handleOnboardingComplete}
+          onSkip={handleOnboardingSkip}
+        />
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
