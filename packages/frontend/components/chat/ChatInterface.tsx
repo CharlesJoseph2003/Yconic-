@@ -38,7 +38,12 @@ export function ChatInterface() {
     }
 
     const unsubscribe = voiceApi.onTranscript((transcript) => {
-      setMessage(transcript ?? '')
+      const text = transcript ?? ''
+      setMessage(text)
+
+      if (text.trim()) {
+        void handleSendMessage(text)
+      }
     })
 
     return () => {
@@ -114,8 +119,10 @@ export function ChatInterface() {
     }
   }
 
-  const handleSendMessage = async () => {
-    if (!message.trim()) return
+  const handleSendMessage = async (overrideMessage?: string) => {
+    const outgoing = typeof overrideMessage === 'string' ? overrideMessage : message
+
+    if (!outgoing.trim()) return
 
     setIsTyping(true)
 
@@ -123,7 +130,7 @@ export function ChatInterface() {
       // Create a new task
       const newTask = {
         id: Date.now().toString(),
-        title: message,
+        title: outgoing,
         status: 'pending' as const,
         createdAt: new Date(),
       }
@@ -277,7 +284,9 @@ export function ChatInterface() {
           </button>
 
           <button
-            onClick={handleSendMessage}
+            onClick={() => {
+              void handleSendMessage()
+            }}
             disabled={!message.trim() || isTyping}
             className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
