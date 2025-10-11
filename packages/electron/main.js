@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const { fork, spawn } = require('child_process');
 const SecureStorageManager = require('./secureStorage');
+const MCPManager = require('./mcp/MCPManager');
 
 // Keep a global reference of the window object
 let mainWindow;
@@ -9,6 +10,7 @@ let backendProcess;
 let secureStorage;
 let wakeListenerProcess;
 let wakeListenerStdoutBuffer = '';
+let mcpManager;
 
 // Enable live reload for development
 // Disabled due to path resolution issues - restart manually when needed
@@ -163,9 +165,13 @@ function handleWakeListenerLine(rawLine) {
 }
 
 // App event handlers
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Initialize secure storage
   secureStorage = new SecureStorageManager();
+  
+  // Initialize MCP Manager
+  mcpManager = new MCPManager();
+  await mcpManager.initialize();
   
   createWindow();
   startWakeListener();
@@ -194,10 +200,15 @@ app.on('window-all-closed', () => {
   }
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', async () => {
   // Clear API keys from memory
   if (secureStorage) {
     secureStorage.clearCache();
+  }
+  
+  // Cleanup MCP connections
+  if (mcpManager) {
+    await mcpManager.cleanupAll();
   }
   
   if (backendProcess) {
@@ -378,4 +389,269 @@ ipcMain.handle('backend-request', async (event, message) => {
       reject(new Error('Backend request timeout'));
     }, 30000);
   });
+});
+
+
+// Dialog Handlers
+ipcMain.handle('dialog-show-open', async (event, options) => {
+  const { dialog } = require('electron');
+  try {
+    const result = await dialog.showOpenDialog(mainWindow, options);
+    return result;
+  } catch (error) {
+    console.error('Failed to show open dialog:', error);
+    return { canceled: true, filePaths: [] };
+  }
+});
+
+ipcMain.handle('dialog-show-save', async (event, options) => {
+  const { dialog } = require('electron');
+  try {
+    const result = await dialog.showSaveDialog(mainWindow, options);
+    return result;
+  } catch (error) {
+    console.error('Failed to show save dialog:', error);
+    return { canceled: true, filePath: '' };
+  }
+});
+
+// MCP Handlers
+ipcMain.handle('mcp-connect', async (event, { serverId, config }) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.connect(serverId, config);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Failed to connect to MCP server:', error);
+    
+    // Return structured error information
+    return { 
+      success: false, 
+      error: error.message,
+      errorType: error.type || 'UNKNOWN_ERROR',
+      errorDetails: error.details || {},
+      suggestions: error.suggestions || [],
+      isRetryable: error.isRetryable ? error.isRetryable() : false
+    };
+  }
+});
+
+ipcMain.handle('mcp-disconnect', async (event, serverId) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.disconnect(serverId);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Failed to disconnect from MCP server:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-list-statuses', async (event) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const statuses = mcpManager.getAllStatuses();
+    return { success: true, statuses };
+  } catch (error) {
+    console.error('Failed to list MCP statuses:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-get-status', async (event, serverId) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const status = mcpManager.getStatus(serverId);
+    return { success: true, status };
+  } catch (error) {
+    console.error('Failed to get MCP status:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-get-tools', async (event, serverId) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const tools = await mcpManager.getTools(serverId);
+    return { success: true, tools };
+  } catch (error) {
+    console.error('Failed to get MCP tools:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-call-tool', async (event, { serverId, toolName, args }) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.callTool(serverId, toolName, args);
+    return { success: true, result };
+  } catch (error) {
+    console.error('Failed to call MCP tool:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-get-available-servers', async (event) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const servers = mcpManager.getAvailableServers();
+    return { success: true, servers };
+  } catch (error) {
+    console.error('Failed to get available servers:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-get-servers-by-category', async (event) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const serversByCategory = mcpManager.getServersByCategory();
+    return { success: true, serversByCategory };
+  } catch (error) {
+    console.error('Failed to get servers by category:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-get-server-info', async (event, serverId) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const serverInfo = mcpManager.getServerInfo(serverId);
+    return { success: true, serverInfo };
+  } catch (error) {
+    console.error('Failed to get server info:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('mcp-search-servers', async (event, query) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const servers = mcpManager.searchServers(query);
+    return { success: true, servers };
+  } catch (error) {
+    console.error('Failed to search servers:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Retry connection handler
+ipcMain.handle('mcp-retry-connection', async (event, { serverId, maxAttempts }) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.retryConnection(serverId, maxAttempts || 3);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Failed to retry connection:', error);
+    return { 
+      success: false, 
+      error: error.message,
+      errorType: error.type || 'UNKNOWN_ERROR',
+      errorDetails: error.details || {},
+      suggestions: error.suggestions || []
+    };
+  }
+});
+
+// Get last error handler
+ipcMain.handle('mcp-get-last-error', async (event, serverId) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const error = mcpManager.getLastError(serverId);
+    return { success: true, error };
+  } catch (error) {
+    console.error('Failed to get last error:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Custom server handlers
+ipcMain.handle('mcp-add-custom-server', async (event, serverConfig) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.addCustomServer(serverConfig);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Failed to add custom server:', error);
+    return { 
+      success: false, 
+      error: error.message,
+      errorType: error.type || 'UNKNOWN_ERROR'
+    };
+  }
+});
+
+ipcMain.handle('mcp-remove-custom-server', async (event, serverId) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.removeCustomServer(serverId);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Failed to remove custom server:', error);
+    return { 
+      success: false, 
+      error: error.message,
+      errorType: error.type || 'UNKNOWN_ERROR'
+    };
+  }
+});
+
+ipcMain.handle('mcp-update-custom-server', async (event, { serverId, updates }) => {
+  try {
+    if (!mcpManager) {
+      throw new Error('MCP Manager not initialized');
+    }
+    
+    const result = await mcpManager.updateCustomServer(serverId, updates);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Failed to update custom server:', error);
+    return { 
+      success: false, 
+      error: error.message,
+      errorType: error.type || 'UNKNOWN_ERROR'
+    };
+  }
 });

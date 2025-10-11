@@ -1,6 +1,6 @@
-# Yconic - AI Assistant Desktop Application
+# Julie - Your Personal AI Agent
 
-A powerful desktop AI assistant built with **Electron**, **Next.js**, and **TypeScript**. Features a modern UI, secure API key management, and multi-service AI integration.
+A powerful desktop AI agent built with **Electron**, **Next.js**, and **TypeScript**. Features a modern UI, secure API key management, and multi-service AI integration.
 
 ## 🚀 Features
 
@@ -15,7 +15,7 @@ A powerful desktop AI assistant built with **Electron**, **Next.js**, and **Type
 - **Desktop Application** - Native desktop experience with Electron
 - **Modern UI** - Built with Next.js 14 and Tailwind CSS
 - **Secure Storage** - API keys encrypted using OS-level security (Keychain/DPAPI/libsecret)
-- **Task Management** - Track and manage AI assistant tasks
+- **Task Management** - Track and manage your tasks
 - **Service Connectors** - Easy integration with external services
 - **TypeScript** - Full type safety across the application
 
@@ -222,13 +222,23 @@ The application supports Bring Your Own API Keys (BYOK) for:
 
 See [BYOK_FEATURE_SUMMARY.md](BYOK_FEATURE_SUMMARY.md) for detailed documentation.
 
+## � SDocumentation
+
+Comprehensive documentation is available in the `/docs` folder:
+
+- **[Documentation Index](./docs/README.md)** - Complete documentation overview
+- **[MCP Integration](./docs/mcp-phases/)** - Model Context Protocol integration docs
+- **[Feature Summaries](./docs/summaries/)** - Implementation summaries
+- **[System Architecture](./docs/system_architecture.png)** - Visual architecture diagram
+- **[Cleanup Summary](./docs/CLEANUP_SUMMARY.md)** - Project organization notes
+
 ## 📞 Support
 
 For issues and questions:
 - Open an issue on GitHub
-- Check [TESTING.md](TESTING.md) for common problems
-- Review [SECURITY.md](SECURITY.md) for security concerns
-- See [BYOK_FEATURE_SUMMARY.md](BYOK_FEATURE_SUMMARY.md) for API key help
+- Check the [documentation](./docs/README.md) for detailed guides
+- Review security best practices in the docs
+- See MCP integration docs for connector help
 
 ---
 

@@ -13,7 +13,7 @@ export function OnboardingWizard({ onComplete, onSkip }: OnboardingWizardProps) 
 
   const steps = [
     {
-      title: 'Welcome to AI Assistant',
+      title: 'Welcome to Julie',
       description: 'Get started by adding your own API keys for AI services',
       icon: Sparkles,
       content: (

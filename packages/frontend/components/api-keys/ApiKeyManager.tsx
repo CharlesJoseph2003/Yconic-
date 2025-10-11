@@ -271,7 +271,7 @@ export function ApiKeyManager() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
       {/* Onboarding Wizard */}
       {showOnboarding && (
         <OnboardingWizard
@@ -280,15 +280,8 @@ export function ApiKeyManager() {
         />
       )}
 
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">API Key Management</h2>
-          <p className="text-muted-foreground">
-            Securely store and manage your API keys for various services
-          </p>
-        </div>
-        
+      {/* Header with Add Button */}
+      <div className="flex items-center justify-end">
         <Button onClick={() => setShowAddDialog(true)}>
           <Plus className="mr-2 h-4 w-4" />
           Add API Key

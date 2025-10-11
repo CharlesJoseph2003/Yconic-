@@ -14,8 +14,8 @@
     "electron-reload": "^2.0.0-alpha.1"
   },
   "build": {
-    "appId": "com.ai-assistant.app",
-    "productName": "AI Assistant",
+    "appId": "com.julie.app",
+    "productName": "Julie",
     "directories": {
       "output": "dist"
     },
@@ -27,13 +27,25 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "target": ["dmg", "zip"]
+      "target": [
+        "dmg",
+        "zip"
+      ]
     },
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "linux": {
-      "target": ["AppImage", "deb"]
+      "target": [
+        "AppImage",
+        "deb"
+      ]
     }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0"
   }
 }
