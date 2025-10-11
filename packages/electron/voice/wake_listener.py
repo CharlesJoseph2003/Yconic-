@@ -10,9 +10,16 @@ this recognizer with an offline wake-word engine.
 
 from __future__ import annotations
 
+import os
 import sys
 import time
+import tempfile
 from typing import Optional
+
+import numpy as np
+import sounddevice as sd
+import scipy.io.wavfile
+from openai import OpenAI
 
 try:
     import speech_recognition as sr
@@ -25,6 +32,12 @@ except ImportError:
 WAKE_WORD = "hey assistant"
 STOP_PHRASE = "thanks assistant"
 TRANSCRIPT_PREFIX = "TRANSCRIPT::"
+
+OPENAI_API_KEY = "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"
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+RECORD_SECONDS = 5  # Length of command recording after wake word
+SAMPLE_RATE = 16000
 
 
 def log(message: str) -> None:
@@ -64,6 +77,22 @@ def strip_phrase(text: str, phrase: str) -> str:
     if phrase not in text:
         return text
     return text.split(phrase, 1)[1].strip()
+
+
+def record_command(filename: str, seconds: int = RECORD_SECONDS):
+    print(f"Recording command for {seconds} seconds...")
+    audio = sd.rec(int(seconds * SAMPLE_RATE), samplerate=SAMPLE_RATE, channels=1, dtype='int16')
+    sd.wait()
+    scipy.io.wavfile.write(filename, SAMPLE_RATE, audio)
+
+
+def transcribe_with_whisper(filename: str) -> str:
+    with open(filename, "rb") as audio_file:
+        transcription = client.audio.transcriptions.create(
+            model="whisper-1",
+            file=audio_file
+        )
+    return transcription.text.strip()
 
 
 def main() -> None:
