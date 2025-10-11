@@ -34,5 +34,8 @@
     "desktop"
   ],
   "author": "Manus AI",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "openai": "^6.3.0"
+  }
 }
