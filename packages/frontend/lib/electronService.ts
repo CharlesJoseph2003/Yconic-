@@ -83,7 +83,7 @@ class ElectronService {
     const api = this.getAPI()
     if (!api) {
       console.warn('Backend messaging not available outside Electron')
-      return () => {}
+      return () => { }
     }
 
     return api.backend.onMessage(callback)
