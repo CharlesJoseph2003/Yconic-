@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2, X, StopCircle } from 'lucide-react'
+import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2, X, StopCircle, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from '@/contexts/AppContext'
 import { apiClient } from '@/lib/api/client'
 import { useToast } from '@/hooks/use-toast'
@@ -21,6 +21,8 @@ export function ChatInterface() {
   const [message, setMessage] = useState('')
   const [isRecording, setIsRecording] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
+  const [isTTSEnabled, setIsTTSEnabled] = useState(true)
+  const [isSpeaking, setIsSpeaking] = useState(false)
   const [voiceStatus, setVoiceStatus] = useState<{ state: string; message?: string }>(
     {
       state: 'idle',
@@ -31,6 +33,7 @@ export function ChatInterface() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const [audioChunks, setAudioChunks] = useState<Blob[]>([])
   const abortControllerRef = useRef<AbortController | null>(null)
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null)
 
   // Redirect to home if no user email
   useEffect(() => {
@@ -201,6 +204,61 @@ export function ChatInterface() {
     }
   }
 
+  const speakText = async (text: string) => {
+    if (!isTTSEnabled || !text) return
+
+    try {
+      setIsSpeaking(true)
+
+      // Stop any currently playing audio
+      if (currentAudioRef.current) {
+        currentAudioRef.current.pause()
+        currentAudioRef.current = null
+      }
+
+      // Call OpenAI TTS API
+      const response = await openai.audio.speech.create({
+        model: 'tts-1',
+        voice: 'nova', // You can change to: alloy, echo, fable, onyx, nova, shimmer
+        input: text,
+      })
+
+      // Convert response to blob and create audio URL
+      const audioBlob = await response.blob()
+      const audioUrl = URL.createObjectURL(audioBlob)
+
+      // Create and play audio
+      const audio = new Audio(audioUrl)
+      currentAudioRef.current = audio
+
+      audio.onended = () => {
+        setIsSpeaking(false)
+        URL.revokeObjectURL(audioUrl)
+        currentAudioRef.current = null
+      }
+
+      audio.onerror = () => {
+        setIsSpeaking(false)
+        URL.revokeObjectURL(audioUrl)
+        currentAudioRef.current = null
+        console.error('Error playing audio')
+      }
+
+      await audio.play()
+    } catch (error) {
+      console.error('Error with TTS:', error)
+      setIsSpeaking(false)
+    }
+  }
+
+  const stopSpeaking = () => {
+    if (currentAudioRef.current) {
+      currentAudioRef.current.pause()
+      currentAudioRef.current = null
+      setIsSpeaking(false)
+    }
+  }
+
   const handleCancelRequest = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort()
@@ -262,6 +320,9 @@ export function ChatInterface() {
         content: response.response,
       }
       addChatMessage(assistantMessage)
+
+      // Speak the response if TTS is enabled
+      await speakText(response.response)
     } catch (error: any) {
       // Check if the error was due to abort
       if (error.name === 'AbortError') {
@@ -306,18 +367,41 @@ export function ChatInterface() {
             Ask me anything or give me a task to complete
           </p>
         </div>
-        {chatHistory.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
+        <div className="flex items-center space-x-2">
+          <button
             onClick={() => {
-              setChatHistory([])
-              setSessionId(null)
+              if (isSpeaking) {
+                stopSpeaking()
+              }
+              setIsTTSEnabled(!isTTSEnabled)
             }}
+            className={`p-2 rounded-lg transition-colors ${
+              isTTSEnabled
+                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                : 'bg-muted hover:bg-accent'
+            }`}
+            title={isTTSEnabled ? 'Disable voice output' : 'Enable voice output'}
           >
-            New Chat
-          </Button>
-        )}
+            {isTTSEnabled ? (
+              <Volume2 className="w-4 h-4" />
+            ) : (
+              <VolumeX className="w-4 h-4" />
+            )}
+          </button>
+          {chatHistory.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setChatHistory([])
+                setSessionId(null)
+                stopSpeaking()
+              }}
+            >
+              New Chat
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Messages Area */}
