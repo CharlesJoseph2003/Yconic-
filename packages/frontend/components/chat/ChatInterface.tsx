@@ -20,11 +20,6 @@ const getOpenAIClient = () => {
   return openaiClient
 }
 
-const openai = new OpenAI({
-  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true,
-})
-
 export function ChatInterface() {
   const { tasks, addTask } = useApp()
   const [message, setMessage] = useState('')
@@ -34,7 +29,6 @@ export function ChatInterface() {
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
-  const [audioChunks, setAudioChunks] = useState<Blob[]>([])
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -55,34 +49,23 @@ export function ChatInterface() {
     scrollToBottom()
   }, [tasks])
 
+  // Cleanup timer on unmount
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return undefined
-    }
-
-    const voiceApi = window.electronAPI?.voice
-    if (!voiceApi?.onTranscript) {
-      return undefined
-    }
-
-    const unsubscribe = voiceApi.onTranscript((transcript) => {
-      const text = transcript ?? ''
-      setMessage(text)
-
-      if (text.trim()) {
-        void handleSendMessage(text)
-      }
-    })
-
     return () => {
-      if (unsubscribe) {
-        unsubscribe()
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current)
       }
     }
   }, [])
 
   const handleTranscription = async (chunks: Blob[]) => {
     if (chunks.length === 0) return
+
+    const openai = getOpenAIClient()
+    if (!openai) {
+      setVoiceError('OpenAI API key not configured. Please add NEXT_PUBLIC_OPENAI_API_KEY to your environment variables.')
+      return
+    }
 
     setIsTyping(true)
     const audioBlob = new Blob(chunks, { type: 'audio/webm' })
@@ -95,11 +78,12 @@ export function ChatInterface() {
         file: audioFile,
         model: 'whisper-1',
       })
-      setMessage(transcription.text)
+      setMessage(prev => prev + (prev ? ' ' : '') + transcription.text)
+      setVoiceError(null)
     } catch (error) {
       console.error('Error transcribing audio:', error)
+      setVoiceError('Failed to transcribe audio. Please try again.')
     } finally {
-      setAudioChunks([])
       setIsTyping(false)
     }
   }
@@ -107,28 +91,43 @@ export function ChatInterface() {
   const handleStartRecording = async () => {
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
+        setVoiceError(null)
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         const mediaRecorder = new MediaRecorder(stream)
         mediaRecorderRef.current = mediaRecorder
-        
+
         const localAudioChunks: Blob[] = []
         mediaRecorder.ondataavailable = (event) => {
           if (event.data.size > 0) {
             localAudioChunks.push(event.data)
           }
         }
-        
+
         mediaRecorder.onstop = () => {
           handleTranscription(localAudioChunks)
           // Stop all tracks on the stream
-          stream.getTracks().forEach(track => track.stop());
+          stream.getTracks().forEach(track => track.stop())
+          // Clear timer
+          if (recordingTimerRef.current) {
+            clearInterval(recordingTimerRef.current)
+            recordingTimerRef.current = null
+          }
+          setRecordingDuration(0)
         }
-        
+
         mediaRecorder.start()
         setIsRecording(true)
+
+        // Start duration timer
+        recordingTimerRef.current = setInterval(() => {
+          setRecordingDuration(prev => prev + 1)
+        }, 1000)
       } catch (err) {
         console.error('Error accessing microphone:', err)
+        setVoiceError('Could not access microphone. Please check permissions.')
       }
+    } else {
+      setVoiceError('Voice recording is not supported in this browser.')
     }
   }
 
@@ -136,6 +135,23 @@ export function ChatInterface() {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop()
       setIsRecording(false)
+    }
+  }
+
+  const handleCancelRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      // Stop without processing
+      mediaRecorderRef.current.ondataavailable = null
+      mediaRecorderRef.current.onstop = null
+      mediaRecorderRef.current.stop()
+      setIsRecording(false)
+      
+      // Clear timer
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current)
+        recordingTimerRef.current = null
+      }
+      setRecordingDuration(0)
     }
   }
 
@@ -147,10 +163,19 @@ export function ChatInterface() {
     }
   }
 
-  const handleSendMessage = async (overrideMessage?: string) => {
-    const outgoing = typeof overrideMessage === 'string' ? overrideMessage : message
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (files && files.length > 0) {
+      await addImages(files)
+    }
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
 
-    if (!outgoing.trim()) return
+  const handleSendMessage = async () => {
+    if (!message.trim() && images.length === 0) return
 
     setIsTyping(true)
 
@@ -158,7 +183,7 @@ export function ChatInterface() {
       // Create a new task with images
       const newTask = {
         id: Date.now().toString(),
-        title: outgoing,
+        title: message || 'Image message',
         status: 'pending' as const,
         createdAt: new Date(),
         images: images.map(img => ({
@@ -413,6 +438,7 @@ export function ChatInterface() {
             <Paperclip className="w-4 h-4" />
           </button>
 
+          {/* Text input */}
           <div className="flex-1">
             <textarea
               placeholder="Type your message or ask me to do something..."
@@ -426,6 +452,7 @@ export function ChatInterface() {
             />
           </div>
 
+          {/* Voice button */}
           <button
             onClick={handleMicClick}
             className={`p-2 rounded-lg transition-colors ${
@@ -436,18 +463,13 @@ export function ChatInterface() {
             title={`${isRecording ? 'Stop' : 'Start'} recording (Cmd/Ctrl + Shift + V)`}
             aria-label={`${isRecording ? 'Stop' : 'Start'} voice recording`}
           >
-            {isRecording ? (
-              <MicOff className="w-4 h-4" />
-            ) : (
-              <Mic className="w-4 h-4" />
-            )}
+            {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
 
+          {/* Send button */}
           <button
-            onClick={() => {
-              void handleSendMessage()
-            }}
-            disabled={!message.trim() || isTyping}
+            onClick={handleSendMessage}
+            disabled={(!message.trim() && images.length === 0) || isTyping}
             className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             aria-label="Send message"
           >
