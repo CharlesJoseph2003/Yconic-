@@ -40,21 +40,21 @@
     - Create deleteMasterKey() for cleanup
     - _Requirements: 3.4, 9.3_
 
-- [ ] 3. Implement Database Manager
-  - [ ] 3.1 Create DatabaseManager class and initialization
+- [x] 3. Implement Database Manager
+  - [x] 3.1 Create DatabaseManager class and initialization
     - Set up better-sqlite3 connection
     - Configure database path based on platform
     - Apply PRAGMAs (WAL, foreign_keys, synchronous, cache_size)
     - _Requirements: 2.1, 2.2, 2.5_
 
-  - [ ] 3.2 Implement schema creation
+  - [x] 3.2 Implement schema creation
     - Create schema_version table
     - Create conversations table with indexes
     - Create messages table with foreign keys and indexes
     - Create settings table
     - _Requirements: 2.3_
 
-  - [ ] 3.3 Implement conversation CRUD operations
+  - [x] 3.3 Implement conversation CRUD operations
     - Create createConversation() method
     - Create getConversations() with pagination
     - Create getConversation() by ID
@@ -62,26 +62,26 @@
     - Create deleteConversation() with cascade
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
 
-  - [ ] 3.4 Implement message CRUD operations
+  - [x] 3.4 Implement message CRUD operations
     - Create insertMessage() for encrypted data
     - Create getMessages() with pagination
     - Create deleteMessage() method
     - _Requirements: 4.3, 5.4_
 
-  - [ ] 3.5 Implement migration system
+  - [x] 3.5 Implement migration system
     - Create runMigrations() method
     - Define migration array with version and up functions
     - Check current schema version
     - Run pending migrations sequentially
     - _Requirements: 12.1, 12.2, 12.3_
 
-  - [ ] 3.6 Add maintenance operations
+  - [x] 3.6 Add maintenance operations
     - Implement vacuum() for database compaction
     - Implement backup() to copy database file
     - Implement getStats() for storage statistics
     - _Requirements: 8.2, 11.4_
 
-  - [ ] 3.7 Implement cleanup methods
+  - [x] 3.7 Implement cleanup methods
     - Create close() to properly close database
     - Create destroy() to delete database file and secure overwrite
     - _Requirements: 9.2, 9.3, 9.4_
