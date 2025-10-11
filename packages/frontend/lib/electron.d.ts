@@ -29,9 +29,10 @@ export interface ElectronAPI {
     list: () => Promise<{ success: boolean; providers?: any[]; error?: string }>
     test: (provider: string, key: string) => Promise<{ success: boolean; error?: string; accountInfo?: any }>
   }
-
+  
   voice: {
     onTranscript: (callback: (transcript: string) => void) => () => void
+    onStatus: (callback: (payload: VoiceStatusPayload) => void) => () => void
   }
   mcp: {
     connect: (serverId: string, config: any) => Promise<{ success: boolean; error?: string; status?: string }>
@@ -59,6 +60,11 @@ export interface BackendResponse {
   payload?: any
   error?: string
   success?: boolean
+  message?: string
+}
+
+export interface VoiceStatusPayload {
+  state: string
   message?: string
 }
 

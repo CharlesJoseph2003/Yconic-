@@ -10,6 +10,7 @@ this recognizer with an offline wake-word engine.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -32,6 +33,7 @@ except ImportError:
 WAKE_WORD = "hey assistant"
 STOP_PHRASE = "thanks assistant"
 TRANSCRIPT_PREFIX = "TRANSCRIPT::"
+STATUS_PREFIX = "STATUS::"
 
 OPENAI_API_KEY = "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"
 client = OpenAI(api_key=OPENAI_API_KEY)
@@ -50,6 +52,14 @@ def log_error(message: str) -> None:
     """Write a line to stderr that flushes immediately."""
     sys.stderr.write(message + "\n")
     sys.stderr.flush()
+
+
+def emit_status(state: str, message: Optional[str] = None) -> None:
+    """Emit a structured status update for the Electron app."""
+    payload = {"state": state}
+    if message:
+        payload["message"] = message
+    log(f"{STATUS_PREFIX}{json.dumps(payload)}")
 
 
 def recognize_speech(recognizer: sr.Recognizer, audio: sr.AudioData) -> Optional[str]:
@@ -103,9 +113,13 @@ def main() -> None:
 
     # Calibrate to ambient noise to improve accuracy.
     with sr.Microphone() as mic:
-        log("Calibrating microphone...")
+        message_calibrating = "Calibrating microphone..."
+        log(message_calibrating)
+        emit_status("calibrating", message_calibrating)
         recognizer.adjust_for_ambient_noise(mic, duration=1.0)
-        log("Listening for wake word. Say 'Hey Assistant'.")
+        message_listening = "Listening for wake word. Say 'Hey Assistant'."
+        log(message_listening)
+        emit_status("listening_for_wake", message_listening)
 
         while True:
             try:
@@ -129,7 +143,11 @@ def main() -> None:
                     remainder = strip_phrase(transcript, WAKE_WORD)
                     if remainder:
                         active_segments.append(remainder)
-                    log("Wake word detected! Listening for command. Say 'Thanks Assistant' to finish.")
+                    message_active = (
+                        "Wake word detected! Listening for command. Say 'Thanks Assistant' to finish."
+                    )
+                    log(message_active)
+                    emit_status("listening_for_command", message_active)
             else:
                 if STOP_PHRASE in transcript:
                     before_stop = transcript.split(STOP_PHRASE, 1)[0].strip()
@@ -144,7 +162,10 @@ def main() -> None:
 
                     is_active = False
                     active_segments.clear()
-                    log("Returning to wake-word detection. Say 'Hey Assistant'.")
+                    emit_status("command_complete", "Command captured; sending transcript.")
+                    message_listening = "Returning to wake-word detection. Say 'Hey Assistant'."
+                    log(message_listening)
+                    emit_status("listening_for_wake", message_listening)
                 else:
                     active_segments.append(transcript.strip())
 

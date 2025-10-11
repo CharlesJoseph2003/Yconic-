@@ -161,6 +161,22 @@ function handleWakeListenerLine(rawLine) {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('voice-transcript', transcript);
     }
+    return;
+  }
+
+  const statusPrefix = 'STATUS::';
+  if (line.startsWith(statusPrefix)) {
+    const payloadRaw = line.slice(statusPrefix.length).trim();
+    let payload;
+    try {
+      payload = JSON.parse(payloadRaw);
+    } catch (error) {
+      payload = { state: payloadRaw };
+    }
+
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('voice-status', payload);
+    }
   }
 }
 
