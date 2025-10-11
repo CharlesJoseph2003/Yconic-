@@ -27,6 +27,27 @@ export function ChatInterface() {
     scrollToBottom()
   }, [tasks])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined
+    }
+
+    const voiceApi = window.electronAPI?.voice
+    if (!voiceApi?.onTranscript) {
+      return undefined
+    }
+
+    const unsubscribe = voiceApi.onTranscript((transcript) => {
+      setMessage(transcript ?? '')
+    })
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe()
+      }
+    }
+  }, [])
+
   const handleTranscription = async (chunks: Blob[]) => {
     if (chunks.length === 0) return
 

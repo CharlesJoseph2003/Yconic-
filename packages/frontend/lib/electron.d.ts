@@ -29,6 +29,10 @@ export interface ElectronAPI {
     list: () => Promise<{ success: boolean; providers?: any[]; error?: string }>
     test: (provider: string, key: string) => Promise<{ success: boolean; error?: string; accountInfo?: any }>
   }
+
+  voice: {
+    onTranscript: (callback: (transcript: string) => void) => () => void
+  }
 }
 
 export interface BackendMessage {
