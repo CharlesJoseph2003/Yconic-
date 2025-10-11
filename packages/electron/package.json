@@ -46,6 +46,10 @@
     }
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.20.0"
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "better-sqlite3": "^12.4.1",
+    "keytar": "^7.9.0",
+    "libsodium-wrappers": "^0.7.15",
+    "uuid": "^13.0.0"
   }
 }

@@ -1,41 +1,41 @@
 # Implementation Plan: Chat Storage Integration with API Keys
 
-- [ ] 1. Set up project dependencies and structure
+- [x] 1. Set up project dependencies and structure
   - Install required packages (better-sqlite3, keytar, libsodium-wrappers, uuid)
   - Create directory structure for database, encryption, and chat modules
   - Set up TypeScript interfaces and types
   - _Requirements: 2.1, 3.1_
 
-- [ ] 2. Implement Encryption Manager
-  - [ ] 2.1 Create EncryptionManager class with initialization
+- [x] 2. Implement Encryption Manager
+  - [x] 2.1 Create EncryptionManager class with initialization
     - Implement libsodium initialization
     - Create class structure with constructor
     - _Requirements: 3.1, 3.2, 4.1_
 
-  - [ ] 2.2 Implement master key management
+  - [x] 2.2 Implement master key management
     - Create getOrCreateMasterKey() method using keytar
     - Implement key generation with crypto.randomBytes
     - Store key in OS keychain with proper service/account names
     - _Requirements: 3.1, 3.2, 3.3_
 
-  - [ ] 2.3 Implement encryption methods
+  - [x] 2.3 Implement encryption methods
     - Create encrypt() method using XChaCha20-Poly1305
     - Generate unique nonces for each encryption
     - Return nonce and ciphertext as Buffers
     - _Requirements: 4.1, 4.2, 4.3_
 
-  - [ ] 2.4 Implement decryption methods
+  - [x] 2.4 Implement decryption methods
     - Create decrypt() method with nonce and ciphertext
     - Handle decryption errors gracefully
     - Return plaintext as string
     - _Requirements: 4.4, 4.5_
 
-  - [ ] 2.5 Add batch encryption/decryption
+  - [x] 2.5 Add batch encryption/decryption
     - Implement encryptBatch() for multiple messages
     - Implement decryptBatch() for efficient bulk operations
     - _Requirements: 11.5_
 
-  - [ ] 2.6 Implement key lifecycle methods
+  - [x] 2.6 Implement key lifecycle methods
     - Create regenerateMasterKey() with data loss warning
     - Create deleteMasterKey() for cleanup
     - _Requirements: 3.4, 9.3_
