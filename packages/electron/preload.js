@@ -55,6 +55,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.removeListener('voice-transcript', subscription);
       };
     },
+    onStatus: (callback) => {
+      const subscription = (_event, payload) => callback(payload);
+      ipcRenderer.on('voice-status', subscription);
+
+      return () => {
+        ipcRenderer.removeListener('voice-status', subscription);
+      };
+    },
   },
   // MCP (Model Context Protocol) operations
   mcp: {

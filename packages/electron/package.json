@@ -23,22 +23,26 @@
       "main.js",
       "preload.js",
       "ipc.ts",
+      "assets/**/*",
       "../frontend/out/**/*"
     ],
     "mac": {
       "category": "public.app-category.productivity",
+      "icon": "assets/app-icon.icns",
       "target": [
         "dmg",
         "zip"
       ]
     },
     "win": {
+      "icon": "assets/app-icon.ico",
       "target": [
         "nsis",
         "portable"
       ]
     },
     "linux": {
+      "icon": "assets/app-icon.png",
       "target": [
         "AppImage",
         "deb"

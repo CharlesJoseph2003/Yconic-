@@ -21,6 +21,12 @@ export function ChatInterface() {
   const [message, setMessage] = useState('')
   const [isRecording, setIsRecording] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
+  const [voiceStatus, setVoiceStatus] = useState<{ state: string; message?: string }>(
+    {
+      state: 'idle',
+      message: 'Say "Hey Assistant" to wake the assistant.',
+    },
+  )
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const [audioChunks, setAudioChunks] = useState<Blob[]>([])
@@ -66,6 +72,68 @@ export function ChatInterface() {
       }
     }
   }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined
+    }
+
+    const voiceApi = window.electronAPI?.voice
+    if (!voiceApi?.onStatus) {
+      return undefined
+    }
+
+    const unsubscribe = voiceApi.onStatus((payload) => {
+      if (!payload || !payload.state) {
+        setVoiceStatus({ state: 'idle', message: 'Say "Hey Assistant" to wake the assistant.' })
+        return
+      }
+
+      setVoiceStatus(payload)
+    })
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe()
+      }
+    }
+  }, [])
+
+  const resolvedVoiceStatus = (() => {
+    const statusCatalog: Record<
+      string,
+      { label: string; indicatorClass: string }
+    > = {
+      calibrating: {
+        label: 'Calibrating microphone...',
+        indicatorClass: 'bg-amber-500 animate-pulse',
+      },
+      listening_for_wake: {
+        label: 'Listening for wake word...',
+        indicatorClass: 'bg-slate-400',
+      },
+      listening_for_command: {
+        label: 'Listening for your command...',
+        indicatorClass: 'bg-emerald-500 animate-pulse',
+      },
+      command_complete: {
+        label: 'Voice command captured.',
+        indicatorClass: 'bg-blue-500',
+      },
+    }
+
+    const fallback = {
+      label: 'Voice control ready.',
+      indicatorClass: 'bg-slate-400',
+    }
+
+    const catalogEntry = statusCatalog[voiceStatus.state] ?? fallback
+
+    return {
+      label: voiceStatus.message ?? catalogEntry.label,
+      indicatorClass: catalogEntry.indicatorClass,
+    }
+  })()
 
   const handleTranscription = async (chunks: Blob[]) => {
     if (chunks.length === 0) return
