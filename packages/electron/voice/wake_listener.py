@@ -35,7 +35,11 @@ STOP_PHRASE = "thanks assistant"
 TRANSCRIPT_PREFIX = "TRANSCRIPT::"
 STATUS_PREFIX = "STATUS::"
 
-OPENAI_API_KEY = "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"
+from dotenv import load_dotenv
+load_dotenv()
+
+import os
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 client = OpenAI(api_key=OPENAI_API_KEY)
 
 RECORD_SECONDS = 5  # Length of command recording after wake word
