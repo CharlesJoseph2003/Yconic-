@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -54,6 +54,16 @@ const SUPPORTED_PROVIDERS: ProviderConfig[] = [
     keyPrefix: 'AIza',
     docsUrl: 'https://makersuite.google.com/app/apikey',
     icon: '🔷',
+  },
+  {
+    id: 'custom',
+    name: 'Custom API',
+    displayName: 'Custom API',
+    description: 'Your own API service',
+    keyPattern: /.+/,  // Accept any non-empty string
+    keyPrefix: '',
+    docsUrl: '#',
+    icon: '🔑',
   },
 ]
 
@@ -401,8 +411,14 @@ export function ApiKeyManager() {
                 <SelectTrigger id="provider">
                   <SelectValue placeholder="Select a provider" />
                 </SelectTrigger>
-                <SelectContent className="z-[100]">
-                  {SUPPORTED_PROVIDERS.map((provider) => (
+                <SelectContent className="z-[200]">
+                  {SUPPORTED_PROVIDERS.filter(p => p.id !== 'custom').map((provider) => (
+                    <SelectItem key={provider.id} value={provider.id}>
+                      {provider.icon} {provider.displayName}
+                    </SelectItem>
+                  ))}
+                  <SelectSeparator />
+                  {SUPPORTED_PROVIDERS.filter(p => p.id === 'custom').map((provider) => (
                     <SelectItem key={provider.id} value={provider.id}>
                       {provider.icon} {provider.displayName}
                     </SelectItem>
