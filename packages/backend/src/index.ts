@@ -1,6 +1,9 @@
 // Backend process for AI Assistant
 // This process handles business logic and communicates with the main process via IPC
 
+import { getProvider } from './providers'
+import { validateKeyFormat } from './utils/validation'
+
 interface Message {
   id: string
   channel: string
@@ -13,6 +16,7 @@ interface BackendResponse {
   payload?: any
   error?: string
   success?: boolean
+  message?: string
 }
 
 // Mock data stores
@@ -178,6 +182,48 @@ async function handleMessage(message: Message): Promise<BackendResponse> {
         id,
         payload: { success: deleted },
         success: deleted,
+      }
+
+    case 'api-key-test':
+      try {
+        const { provider, key } = payload
+
+        // Validate key format first
+        const validation = validateKeyFormat(provider, key)
+        if (!validation.isValid) {
+          return {
+            id,
+            success: false,
+            error: validation.error,
+          }
+        }
+
+        // Get provider implementation
+        const providerImpl = getProvider(provider)
+        if (!providerImpl) {
+          return {
+            id,
+            success: false,
+            error: `Provider ${provider} not supported`,
+          }
+        }
+
+        // Test connection
+        const result = await providerImpl.testConnection(key)
+        
+        return {
+          id,
+          success: result.isValid,
+          error: result.error,
+          message: result.isValid ? 'Connection successful!' : result.error,
+          payload: result.accountInfo,
+        }
+      } catch (error) {
+        return {
+          id,
+          success: false,
+          error: (error as Error).message,
+        }
       }
 
     default:
