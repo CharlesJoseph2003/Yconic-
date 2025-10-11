@@ -21,6 +21,14 @@ export interface ElectronAPI {
     maximize: () => Promise<void>
     close: () => Promise<void>
   }
+  
+  apiKeys: {
+    set: (provider: string, key: string) => Promise<{ success: boolean; error?: string }>
+    get: (provider: string) => Promise<{ success: boolean; key?: string; error?: string }>
+    delete: (provider: string) => Promise<{ success: boolean; error?: string }>
+    list: () => Promise<{ success: boolean; providers?: any[]; error?: string }>
+    test: (provider: string, key: string) => Promise<{ success: boolean; error?: string; accountInfo?: any }>
+  }
 }
 
 export interface BackendMessage {

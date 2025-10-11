@@ -35,6 +35,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     maximize: () => ipcRenderer.invoke('window-maximize'),
     close: () => ipcRenderer.invoke('window-close'),
   },
+
+  // API Key management
+  apiKeys: {
+    set: (provider, key) => ipcRenderer.invoke('api-key-set', { provider, key }),
+    get: (provider) => ipcRenderer.invoke('api-key-get', { provider }),
+    delete: (provider) => ipcRenderer.invoke('api-key-delete', { provider }),
+    list: () => ipcRenderer.invoke('api-key-list'),
+    test: (provider, key) => ipcRenderer.invoke('api-key-test', { provider, key }),
+  },
 });
 
 // Security: Remove any Node.js APIs from the window object

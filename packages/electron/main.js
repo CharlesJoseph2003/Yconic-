@@ -1,10 +1,12 @@
 const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const { fork } = require('child_process');
+const SecureStorageManager = require('./secureStorage');
 
 // Keep a global reference of the window object
 let mainWindow;
 let backendProcess;
+let secureStorage;
 
 // Enable live reload for development
 // Disabled due to path resolution issues - restart manually when needed
@@ -82,6 +84,9 @@ function startBackendProcess() {
 
 // App event handlers
 app.whenReady().then(() => {
+  // Initialize secure storage
+  secureStorage = new SecureStorageManager();
+  
   createWindow();
   
   // Start backend process in production
@@ -107,6 +112,11 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  // Clear API keys from memory
+  if (secureStorage) {
+    secureStorage.clearCache();
+  }
+  
   if (backendProcess) {
     backendProcess.kill();
   }
@@ -150,6 +160,109 @@ ipcMain.handle('secure-storage-get', async (event, key) => {
   } catch (error) {
     console.error('Failed to retrieve secure data:', error);
     return null;
+  }
+});
+
+// API Key Management Handlers
+ipcMain.handle('api-key-set', async (event, { provider, key }) => {
+  try {
+    if (!secureStorage) {
+      throw new Error('Secure storage not initialized');
+    }
+    
+    const result = await secureStorage.setKey(provider, key);
+    return result;
+  } catch (error) {
+    console.error('Failed to set API key:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('api-key-get', async (event, { provider }) => {
+  try {
+    if (!secureStorage) {
+      throw new Error('Secure storage not initialized');
+    }
+    
+    const result = await secureStorage.getKey(provider);
+    return result;
+  } catch (error) {
+    console.error('Failed to get API key:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('api-key-delete', async (event, { provider }) => {
+  try {
+    if (!secureStorage) {
+      throw new Error('Secure storage not initialized');
+    }
+    
+    const result = await secureStorage.deleteKey(provider);
+    return result;
+  } catch (error) {
+    console.error('Failed to delete API key:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('api-key-list', async (event) => {
+  try {
+    if (!secureStorage) {
+      throw new Error('Secure storage not initialized');
+    }
+    
+    const result = await secureStorage.listProviders();
+    return result;
+  } catch (error) {
+    console.error('Failed to list API keys:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('api-key-test', async (event, { provider, key }) => {
+  try {
+    // Forward test request to backend process
+    if (!backendProcess) {
+      return { success: false, error: 'Backend process not available' };
+    }
+
+    const message = {
+      id: `test-${Date.now()}`,
+      channel: 'api-key-test',
+      payload: { provider, key },
+      timestamp: new Date()
+    };
+
+    return new Promise((resolve, reject) => {
+      const responseHandler = (response) => {
+        if (response.id === message.id) {
+          backendProcess.off('message', responseHandler);
+          
+          // Update test result in storage
+          if (secureStorage && response.success) {
+            secureStorage.updateTestResult(provider, {
+              success: response.success,
+              message: response.message
+            });
+          }
+          
+          resolve(response);
+        }
+      };
+      
+      backendProcess.on('message', responseHandler);
+      backendProcess.send(message);
+      
+      // Timeout after 15 seconds
+      setTimeout(() => {
+        backendProcess.off('message', responseHandler);
+        reject(new Error('Test connection timeout'));
+      }, 15000);
+    });
+  } catch (error) {
+    console.error('Failed to test API key:', error);
+    return { success: false, error: error.message };
   }
 });
 
