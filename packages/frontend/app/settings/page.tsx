@@ -310,15 +310,19 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <Label>Links</Label>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href="https://github.com" target="_blank" rel="noopener noreferrer">
-                        GitHub
-                      </a>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => window.open('https://github.com', '_blank', 'noopener,noreferrer')}
+                    >
+                      GitHub
                     </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <a href="https://github.com" target="_blank" rel="noopener noreferrer">
-                        Documentation
-                      </a>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => window.open('https://github.com', '_blank', 'noopener,noreferrer')}
+                    >
+                      Documentation
                     </Button>
                   </div>
                 </div>
