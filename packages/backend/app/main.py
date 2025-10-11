@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.database.connection import database, engine, metadata
-from app.api import auth, chat, services, api_keys
+from app.api import auth, chat, services, api_keys, connect_router
 
 settings = get_settings()
 
@@ -73,6 +73,7 @@ async def root():
 
 # Include routers
 app.include_router(auth.router, tags=["auth"])
+app.include_router(connect_router, tags=["services"])  # Connect/disconnect routes at root level
 app.include_router(services.router, prefix="/services", tags=["services"])
 app.include_router(chat.router, prefix="/chat", tags=["chat"])
 app.include_router(api_keys.router, prefix="/api-keys", tags=["api-keys"])

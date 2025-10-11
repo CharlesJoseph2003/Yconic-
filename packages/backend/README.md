@@ -1,6 +1,6 @@
-# Yconic AI Assistant - Python Backend
+# Julie AI Assistant - Backend
 
-FastAPI backend for the Yconic AI Assistant with Google Workspace integration.
+FastAPI backend for the Julie AI Assistant with Google Workspace integration and Composio.
 
 ## Features
 
@@ -15,21 +15,37 @@ FastAPI backend for the Yconic AI Assistant with Google Workspace integration.
 ### 1. Install Dependencies
 
 ```bash
-cd packages/backend/python
-pip install -r requirements.txt
+cd packages/backend
+pip3 install -r requirements.txt
 ```
 
 ### 2. Configure Environment
 
-```bash
-cp .env.example .env
-# Edit .env with your configuration
+Create a `.env` file in the backend directory with the following variables:
+
+```env
+# API Configuration
+OPENAI_API_KEY=your_openai_api_key_here
+COMPOSIO_API_KEY=your_composio_api_key_here
+
+# Server Settings
+HOST=127.0.0.1
+PORT=8000
+
+# Database
+DATABASE_URL=sqlite:///./data/users.db
 ```
 
 ### 3. Run the Server
 
+Development mode:
 ```bash
-python run.py
+python3 run.py
+```
+
+Or from the root directory:
+```bash
+npm run backend:start
 ```
 
 The API will be available at `http://127.0.0.1:8000`
@@ -37,9 +53,13 @@ The API will be available at `http://127.0.0.1:8000`
 ## Project Structure
 
 ```
-packages/backend/python/
+packages/backend/
 ├── app/
 │   ├── api/              # API route handlers
+│   │   ├── auth.py       # Authentication endpoints
+│   │   ├── chat.py       # Chat endpoints
+│   │   ├── services.py   # Service connection endpoints
+│   │   └── api_keys.py   # API key management
 │   ├── models/           # Database models
 │   ├── schemas/          # Pydantic schemas
 │   ├── services/         # Business logic
@@ -47,10 +67,17 @@ packages/backend/python/
 │   ├── utils/            # Utility functions
 │   ├── config.py         # Configuration
 │   └── main.py           # FastAPI app
-├── data/                 # Database files
-├── tests/                # Tests
+├── data/                 # Database files (gitignored)
+│   └── users.db
+├── logs/                 # Application logs (gitignored)
+│   └── backend.log
+├── tests/                # Test suite
+│   ├── composio/         # Composio integration tests
+│   └── README.md         # Testing documentation
+├── .env                  # Environment variables (gitignored)
+├── .gitignore            # Git ignore patterns
 ├── requirements.txt      # Python dependencies
-├── .env.example          # Environment template
+├── README.md             # This file
 └── run.py                # Entry point
 ```
 
@@ -72,13 +99,26 @@ Auto-reload is enabled by default in development.
 
 ### Running Tests
 
+Run all tests:
 ```bash
 pytest
 ```
 
-## Environment Variables
+Run with coverage:
+```bash
+pytest --cov=app tests/
+```
 
-See `.env.example` for all available configuration options.
+See `tests/README.md` for more details.
+
+## Key Technologies
+
+- **FastAPI**: Modern, fast web framework for building APIs
+- **SQLAlchemy**: SQL toolkit and ORM
+- **Composio**: Multi-service integration platform
+- **OpenAI**: AI model integration
+- **python-socketio**: Real-time WebSocket communication
+- **Pydantic**: Data validation using Python type annotations
 
 ## License
 

@@ -27,11 +27,14 @@ cipher = Fernet(fernet_key)
 
 class ApiKeyRequest(BaseModel):
     email: str
+    name: str  # User-defined name for the key
     provider: str
     api_key: str
 
 
 class ApiKeyResponse(BaseModel):
+    id: int
+    name: str
     provider: str
     masked_key: str
     is_active: bool
@@ -80,33 +83,16 @@ async def set_api_key(request: ApiKeyRequest):
     encrypted_key = encrypt_key(request.api_key)
     masked_key = mask_api_key(request.api_key)
 
-    # Check if key already exists for this provider
-    existing_query = api_keys.select().where(
-        (api_keys.c.user_id == user_id) &
-        (api_keys.c.provider == request.provider)
+    # Insert new key (allow multiple keys per provider with different names)
+    insert_query = api_keys.insert().values(
+        user_id=user_id,
+        name=request.name,
+        provider=request.provider,
+        encrypted_key=encrypted_key,
+        masked_key=masked_key,
+        is_active=True
     )
-    existing = await database.fetch_one(existing_query)
-
-    if existing:
-        # Update existing key
-        update_query = api_keys.update().where(
-            api_keys.c.id == existing['id']
-        ).values(
-            encrypted_key=encrypted_key,
-            masked_key=masked_key,
-            is_active=True
-        )
-        await database.execute(update_query)
-    else:
-        # Insert new key
-        insert_query = api_keys.insert().values(
-            user_id=user_id,
-            provider=request.provider,
-            encrypted_key=encrypted_key,
-            masked_key=masked_key,
-            is_active=True
-        )
-        await database.execute(insert_query)
+    await database.execute(insert_query)
 
     return {"success": True, "message": "API key saved successfully"}
 
@@ -184,6 +170,8 @@ async def list_api_keys(email: str):
         "success": True,
         "providers": [
             {
+                "id": key['id'],
+                "name": key['name'],
                 "provider": key['provider'],
                 "masked_key": key['masked_key'],
                 "is_active": key['is_active'],
@@ -199,31 +187,17 @@ async def list_api_keys(email: str):
     }
 
 
-@router.delete("/delete/{email}/{provider}")
-async def delete_api_key(email: str, provider: str):
+@router.delete("/delete/{key_id}")
+async def delete_api_key(key_id: int):
     """
-    Delete an API key
+    Delete an API key by ID
     """
-    # Get or create user
-    query = users.select().where(users.c.email == email)
-    user = await database.fetch_one(query)
-
-    if not user:
-        # Auto-create user if doesn't exist
-        insert_user = users.insert().values(
-            email=email,
-            entity_id=email
-        )
-        user_id = await database.execute(insert_user)
-    else:
-        user_id = user['id']
-
     # Delete the key
-    delete_query = api_keys.delete().where(
-        (api_keys.c.user_id == user_id) &
-        (api_keys.c.provider == provider)
-    )
-    await database.execute(delete_query)
+    delete_query = api_keys.delete().where(api_keys.c.id == key_id)
+    result = await database.execute(delete_query)
+
+    if result == 0:
+        raise HTTPException(status_code=404, detail="API key not found")
 
     return {"success": True, "message": "API key deleted successfully"}
 

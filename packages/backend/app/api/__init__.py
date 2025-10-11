@@ -1,6 +1,7 @@
 """
 API routes
 """
-from app.api import auth, services, chat
+from . import auth, chat, services, api_keys
+from .services import connect_router
 
-__all__ = ["auth", "services", "chat"]
+__all__ = ["auth", "services", "chat", "api_keys", "connect_router"]

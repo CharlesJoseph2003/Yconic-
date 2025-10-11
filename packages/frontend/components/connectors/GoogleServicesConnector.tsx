@@ -70,30 +70,81 @@ const GOOGLE_SERVICES: GoogleService[] = [
 export function GoogleServicesConnector() {
   const { userEmail, connectedServices, setConnectedServices } = useApp()
   const { toast } = useToast()
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [connecting, setConnecting] = useState<Set<string>>(new Set())
   const [authWindows, setAuthWindows] = useState<Map<string, Window>>(new Map())
 
   useEffect(() => {
     if (userEmail) {
+      // Try to load from cache first for instant UI update
+      if (typeof window !== 'undefined') {
+        const cached = localStorage.getItem(`connectedServices_${userEmail}`)
+        if (cached) {
+          try {
+            const cachedServices = JSON.parse(cached)
+            setConnectedServices(cachedServices)
+            console.log('Loaded initial services from cache:', cachedServices)
+          } catch (e) {
+            console.error('Failed to parse initial cached services:', e)
+          }
+        }
+      }
+      
+      // Then fetch fresh data from backend
       loadConnectedServices()
+    } else {
+      setLoading(false)
     }
   }, [userEmail])
 
   const loadConnectedServices = async () => {
-    if (!userEmail) return
+    if (!userEmail) {
+      setLoading(false)
+      return
+    }
 
     try {
       setLoading(true)
+      console.log('Loading connected services for:', userEmail)
       const response = await apiClient.getConnectedServices(userEmail)
-      setConnectedServices(response.connected_services.map(s => s.service))
+      console.log('Connected services response:', response)
+      
+      const services = response.connected_services.map(s => s.service)
+      setConnectedServices(services)
+      
+      // Persist to localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(`connectedServices_${userEmail}`, JSON.stringify(services))
+      }
     } catch (error) {
       console.error('Failed to load connected services:', error)
-      toast({
-        title: 'Error',
-        description: 'Failed to load connected services',
-        variant: 'destructive',
-      })
+      
+      // Try to load from localStorage as fallback
+      if (typeof window !== 'undefined') {
+        const cached = localStorage.getItem(`connectedServices_${userEmail}`)
+        if (cached) {
+          try {
+            const cachedServices = JSON.parse(cached)
+            setConnectedServices(cachedServices)
+            console.log('Loaded connected services from cache:', cachedServices)
+            return
+          } catch (e) {
+            console.error('Failed to parse cached services:', e)
+          }
+        }
+      }
+      
+      // Set empty array on error so UI still shows
+      setConnectedServices([])
+      
+      // Only toast if it's not a 404 (user not found is ok)
+      if (!(error instanceof Error && error.message.includes('404'))) {
+        toast({
+          title: 'Error',
+          description: 'Failed to load connected services. Please try again.',
+          variant: 'destructive',
+        })
+      }
     } finally {
       setLoading(false)
     }
@@ -137,13 +188,27 @@ export function GoogleServicesConnector() {
               return next
             })
             // Reload connected services after OAuth
-            setTimeout(() => {
-              loadConnectedServices()
+            setTimeout(async () => {
+              await loadConnectedServices()
+              
+              // Optimistically update state
+              setConnectedServices(prev => {
+                if (!prev.includes(service.id)) {
+                  const updated = [...prev, service.id]
+                  // Save to localStorage
+                  if (typeof window !== 'undefined' && userEmail) {
+                    localStorage.setItem(`connectedServices_${userEmail}`, JSON.stringify(updated))
+                  }
+                  return updated
+                }
+                return prev
+              })
+              
               toast({
                 title: 'Connection Complete',
                 description: `${service.name} has been connected successfully`,
               })
-            }, 1000)
+            }, 2000) // Increased delay to ensure backend processes the connection
           }
         }, 500)
       }
@@ -168,7 +233,15 @@ export function GoogleServicesConnector() {
 
     try {
       await apiClient.disconnectService(service.id, userEmail)
-      setConnectedServices(connectedServices.filter(s => s !== service.id))
+      
+      const updated = connectedServices.filter(s => s !== service.id)
+      setConnectedServices(updated)
+      
+      // Update localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(`connectedServices_${userEmail}`, JSON.stringify(updated))
+      }
+      
       toast({
         title: 'Disconnected',
         description: `${service.name} has been disconnected`,
@@ -176,8 +249,8 @@ export function GoogleServicesConnector() {
     } catch (error) {
       console.error(`Failed to disconnect ${service.id}:`, error)
       toast({
-        title: 'Disconnect Failed',
-        description: error instanceof Error ? error.message : 'Failed to disconnect service',
+        title: 'Error',
+        description: 'Failed to disconnect service',
         variant: 'destructive',
       })
     }

@@ -1,5 +1,5 @@
 """
-Chat and query routes
+Chat and query routes with Composio integration
 """
 from fastapi import APIRouter, HTTPException
 from app.schemas.chat import QueryRequest, QueryResponse, ChatRequest, ChatResponse
@@ -11,6 +11,12 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
 router = APIRouter()
+
+# Import composio_service from services module (initialized there)
+def get_composio_service():
+    """Lazy import to avoid circular dependency"""
+    from app.api.services import composio_service
+    return composio_service
 
 
 @router.post("/query", response_model=QueryResponse)
@@ -162,66 +168,106 @@ async def chat(request: ChatRequest):
         })
     
     try:
-        # Use smolagents with the appropriate model
-        from smolagents import CodeAgent, LiteLLMModel, Tool
-        from composio import ComposioToolSet, App, Action
-        from app.config import get_settings
-        
-        settings = get_settings()
-        
+        # Use OpenAI with Composio tools integration
         if provider == "openai":
-            # Use LiteLLM for OpenAI
-            model = LiteLLMModel(
-                model_id="gpt-4o-mini",
-                api_key=decrypted_key
-            )
+            import openai
+            client = openai.OpenAI(api_key=decrypted_key)
+            
+            # Build messages for OpenAI
+            messages_list = conversation_history + [{"role": "user", "content": request.message}]
+            
+            # Get Composio tools for the user (if they have connected services)
+            tools = None
+            try:
+                entity_id = user['entity_id'] if user else request.email
+                composio_svc = get_composio_service()
+                tools = composio_svc.get_all_tools(entity_id)
+                print(f"📱 Found {len(tools)} Composio tools for {entity_id}")
+            except Exception as e:
+                print(f"⚠️ Could not fetch Composio tools: {e}")
+                tools = None
+            
+            # Add system message if tools are available
+            if tools and len(tools) > 0:
+                # Add system message at the beginning if not present
+                if not messages_list or messages_list[0].get("role") != "system":
+                    system_message = {
+                        "role": "system",
+                        "content": (
+                            "You are Julie, an AI assistant with access to the user's connected services. "
+                            "You can perform real actions like sending emails, creating calendar events, "
+                            "managing files, and more. Use the available tools when the user requests actions. "
+                            "Be helpful, accurate, and always confirm before performing sensitive operations."
+                        )
+                    }
+                    messages_list = [system_message] + messages_list
+            
+            # Create completion with or without tools
+            if tools and len(tools) > 0:
+                # Chat with Composio tools enabled
+                completion = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=messages_list,
+                    tools=tools,
+                    temperature=0.7,
+                    max_tokens=2000
+                )
+                
+                # Check if the model wants to use tools
+                if completion.choices[0].message.tool_calls:
+                    # Handle tool calls through Composio
+                    try:
+                        composio_svc = get_composio_service()
+                        tool_result = composio_svc.handle_tool_calls(
+                            user_id=entity_id,
+                            response=completion
+                        )
+                        
+                        # The tool execution result
+                        if hasattr(tool_result, 'content'):
+                            response_text = tool_result.content
+                        elif isinstance(tool_result, dict) and 'content' in tool_result:
+                            response_text = tool_result['content']
+                        else:
+                            response_text = str(tool_result)
+                        
+                        print(f"🔧 Tool execution result: {response_text[:200]}...")
+                    except Exception as e:
+                        print(f"❌ Tool execution failed: {e}")
+                        response_text = f"I tried to use a tool but encountered an error: {str(e)}"
+                else:
+                    # No tool calls, just get the regular response
+                    response_text = completion.choices[0].message.content
+            else:
+                # No tools available, use standard chat
+                completion = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=messages_list,
+                    temperature=0.7,
+                    max_tokens=2000
+                )
+                response_text = completion.choices[0].message.content
+            
         elif provider == "anthropic":
-            # Use LiteLLM for Anthropic
-            model = LiteLLMModel(
-                model_id="claude-3-5-sonnet-20241022",
-                api_key=decrypted_key
+            import anthropic
+            client = anthropic.Anthropic(api_key=decrypted_key)
+            
+            # Build messages for Anthropic
+            messages_list = conversation_history + [{"role": "user", "content": request.message}]
+            
+            message = client.messages.create(
+                model="claude-3-5-sonnet-20241022",
+                max_tokens=1000,
+                messages=messages_list
             )
+            
+            response_text = message.content[0].text
+            
         else:
             raise HTTPException(
                 status_code=400,
                 detail=f"Provider '{provider}' is not supported. Please use OpenAI or Anthropic."
             )
-        
-        # Initialize Composio toolset
-        composio_toolset = ComposioToolSet(api_key=settings.composio_api_key)
-        
-        # Get tools for the user's entity
-        # For now, we'll get common tools - you can customize based on user's connected services
-        try:
-            tools = composio_toolset.get_tools(
-                apps=[App.GMAIL, App.GOOGLECALENDAR, App.GOOGLEDRIVE],
-                entity_id=user['entity_id'] if user else None
-            )
-        except Exception as e:
-            # If Composio tools fail, continue without them
-            print(f"Warning: Could not load Composio tools: {e}")
-            tools = []
-        
-        # Create agent with the model and tools
-        agent = CodeAgent(
-            tools=tools,
-            model=model,
-            max_steps=5,  # Allow multiple steps for tool usage
-            verbosity_level=1
-        )
-        
-        # Build the prompt with conversation history
-        if conversation_history:
-            history_text = "\n".join([
-                f"{msg['role'].capitalize()}: {msg['content']}"
-                for msg in conversation_history
-            ])
-            full_prompt = f"Previous conversation:\n{history_text}\n\nUser: {request.message}"
-        else:
-            full_prompt = request.message
-        
-        # Run the agent
-        response_text = agent.run(full_prompt)
 
         # Store assistant response
         await database.execute(

@@ -9,6 +9,7 @@ api_keys = sqlalchemy.Table(
     metadata,
     sqlalchemy.Column("id", sqlalchemy.Integer, primary_key=True),
     sqlalchemy.Column("user_id", sqlalchemy.Integer, sqlalchemy.ForeignKey("users.id")),
+    sqlalchemy.Column("name", sqlalchemy.String),  # User-defined name for the key
     sqlalchemy.Column("provider", sqlalchemy.String),  # openai, anthropic, google, custom
     sqlalchemy.Column("encrypted_key", sqlalchemy.Text),  # Encrypted API key
     sqlalchemy.Column("masked_key", sqlalchemy.String),  # For display (e.g., "sk-...abc123")
@@ -16,6 +17,5 @@ api_keys = sqlalchemy.Table(
     sqlalchemy.Column("created_at", sqlalchemy.DateTime, server_default=sqlalchemy.func.now()),
     sqlalchemy.Column("last_tested", sqlalchemy.DateTime, nullable=True),
     sqlalchemy.Column("test_result_success", sqlalchemy.Boolean, nullable=True),
-    sqlalchemy.Column("test_result_message", sqlalchemy.String, nullable=True),
-    sqlalchemy.UniqueConstraint("user_id", "provider", name="unique_user_provider")
+    sqlalchemy.Column("test_result_message", sqlalchemy.String, nullable=True)
 )

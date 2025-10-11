@@ -114,10 +114,10 @@ class ApiClient {
   }
 
   // API Keys Management
-  async setApiKey(email: string, provider: string, apiKey: string): Promise<{ success: boolean; message: string }> {
+  async setApiKey(email: string, name: string, provider: string, apiKey: string): Promise<{ success: boolean; message: string }> {
     return this.request<{ success: boolean; message: string }>('/api-keys/set', {
       method: 'POST',
-      body: JSON.stringify({ email, provider, api_key: apiKey }),
+      body: JSON.stringify({ email, name, provider, api_key: apiKey }),
     })
   }
 
@@ -133,17 +133,17 @@ class ApiClient {
     )
   }
 
-  async deleteApiKey(email: string, provider: string): Promise<{ success: boolean; message: string }> {
+  async deleteApiKey(keyId: number): Promise<{ success: boolean; message: string }> {
     return this.request<{ success: boolean; message: string }>(
-      `/api-keys/delete/${encodeURIComponent(email)}/${provider}`,
+      `/api-keys/delete/${keyId}`,
       { method: 'DELETE' }
     )
   }
 
-  async testApiKey(email: string, provider: string, apiKey: string): Promise<{ success: boolean; message: string }> {
+  async testApiKey(email: string, name: string, provider: string, apiKey: string): Promise<{ success: boolean; message: string }> {
     return this.request<{ success: boolean; message: string }>('/api-keys/test', {
       method: 'POST',
-      body: JSON.stringify({ email, provider, api_key: apiKey }),
+      body: JSON.stringify({ email, name, provider, api_key: apiKey }),
     })
   }
 }

@@ -28,7 +28,6 @@ import {
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ThemeToggle } from '@/components/theme/theme-toggle'
 
 const navigationItems = [
   { id: 'chat', path: '/chat', label: 'Chat', icon: MessageSquare },
@@ -102,9 +101,6 @@ export function AppSidebar() {
               New Task
             </Button>
           </Link>
-          <div className="flex items-center justify-center group-data-[collapsible=icon]:justify-center">
-            <ThemeToggle />
-          </div>
         </div>
       </SidebarFooter>
       
