@@ -225,7 +225,7 @@ app.whenReady().then(async () => {
   await mcpManager.initialize();
   
   if (process.platform === 'win32') {
-    app.setAppUserModelId('com.yconic.desktop');
+    app.setAppUserModelId('com.julie.desktop');
   }
 
   if (process.platform === 'darwin' && app.dock) {

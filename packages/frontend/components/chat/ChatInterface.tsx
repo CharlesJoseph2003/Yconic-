@@ -33,13 +33,6 @@ export function ChatInterface() {
   const [audioChunks, setAudioChunks] = useState<Blob[]>([])
   const abortControllerRef = useRef<AbortController | null>(null)
 
-  // Redirect to home if no user email
-  useEffect(() => {
-    if (!userEmail) {
-      router.push('/')
-    }
-  }, [userEmail, router])
-
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
@@ -305,10 +298,16 @@ export function ChatInterface() {
           <div className="text-center py-12 animate-in fade-in">
             <LogoIcon size={64} className="mx-auto mb-4 opacity-60" />
             <h3 className="text-lg font-medium mb-2">Welcome to Julie</h3>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              I can help you with Gmail, Calendar, Drive, Docs, Sheets, Tasks, and more!
-              Connect your services in the Connectors page, then start chatting.
+            <p className="text-muted-foreground max-w-md mx-auto mb-4">
+              Your AI assistant powered by your own API keys.
             </p>
+            <div className="max-w-md mx-auto text-sm text-muted-foreground space-y-2">
+              <p>To get started:</p>
+              <ol className="text-left list-decimal list-inside space-y-1">
+                <li>Add your OpenAI or Anthropic API key in <a href="/api-keys" className="text-primary hover:underline">Settings → API Keys</a></li>
+                <li>Start chatting!</li>
+              </ol>
+            </div>
           </div>
         ) : (
           chatHistory.map((msg, index) => (

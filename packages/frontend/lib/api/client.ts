@@ -77,7 +77,7 @@ class ApiClient {
 
   // Send chat message
   async sendChatMessage(data: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
-    return this.request<ChatResponse>('/chat', {
+    return this.request<ChatResponse>('/chat/chat', {
       method: 'POST',
       body: JSON.stringify(data),
     }, signal)
@@ -111,6 +111,40 @@ class ApiClient {
   // Health check
   async healthCheck(): Promise<any> {
     return this.request<any>('/')
+  }
+
+  // API Keys Management
+  async setApiKey(email: string, provider: string, apiKey: string): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/api-keys/set', {
+      method: 'POST',
+      body: JSON.stringify({ email, provider, api_key: apiKey }),
+    })
+  }
+
+  async getApiKey(email: string, provider: string): Promise<{ success: boolean; api_key: string; masked_key: string }> {
+    return this.request<{ success: boolean; api_key: string; masked_key: string }>(
+      `/api-keys/get/${encodeURIComponent(email)}/${provider}`
+    )
+  }
+
+  async listApiKeys(email: string): Promise<{ success: boolean; providers: any[] }> {
+    return this.request<{ success: boolean; providers: any[] }>(
+      `/api-keys/list/${encodeURIComponent(email)}`
+    )
+  }
+
+  async deleteApiKey(email: string, provider: string): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>(
+      `/api-keys/delete/${encodeURIComponent(email)}/${provider}`,
+      { method: 'DELETE' }
+    )
+  }
+
+  async testApiKey(email: string, provider: string, apiKey: string): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/api-keys/test', {
+      method: 'POST',
+      body: JSON.stringify({ email, provider, api_key: apiKey }),
+    })
   }
 }
 

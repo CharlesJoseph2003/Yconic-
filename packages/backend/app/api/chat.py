@@ -63,12 +63,50 @@ async def chat(request: ChatRequest):
     - Agent: "Who should I send it to?"
     - Follow-up: {"email": "user@example.com", "session_id": "abc123", "message": "Send it to john@example.com"}
     """
-    # Get user
+    # Get or create user
     query = users.select().where(users.c.email == request.email)
     user = await database.fetch_one(query)
 
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        # Auto-create user
+        insert_user = users.insert().values(
+            email=request.email,
+            entity_id=request.email
+        )
+        user_id = await database.execute(insert_user)
+    else:
+        user_id = user['id']
+    
+    # Get user's API key (prioritize OpenAI and Anthropic)
+    from app.models.api_keys import api_keys
+    
+    # Try to get OpenAI or Anthropic key first
+    api_key_query = api_keys.select().where(
+        (api_keys.c.user_id == user_id) &
+        (api_keys.c.is_active == True) &
+        (api_keys.c.provider.in_(['openai', 'anthropic']))
+    ).order_by(api_keys.c.created_at.desc())
+    
+    user_api_key = await database.fetch_one(api_key_query)
+    
+    if not user_api_key:
+        # Check if they have any keys at all
+        any_key_query = api_keys.select().where(
+            (api_keys.c.user_id == user_id) &
+            (api_keys.c.is_active == True)
+        )
+        any_key = await database.fetch_one(any_key_query)
+        
+        if any_key:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"No supported API key found. You have a '{any_key['provider']}' key, but chat requires OpenAI or Anthropic. Please add an OpenAI or Anthropic API key in Settings → API Keys"
+            )
+        else:
+            raise HTTPException(
+                status_code=400, 
+                detail="No API key found. Please add an OpenAI or Anthropic API key in Settings → API Keys"
+            )
 
     # Get or create session
     if request.session_id:
@@ -110,35 +148,80 @@ async def chat(request: ChatRequest):
         )
     )
 
-    # Build conversation context for orchestrator
-    conversation_context = "\n\n".join([
-        f"{'User' if msg['role'] == 'user' else 'Assistant'}: {msg['content']}"
-        for msg in messages
-    ])
-
-    # Add current message to context
-    if conversation_context:
-        full_context = f"{conversation_context}\n\nUser: {request.message}"
-    else:
-        full_context = request.message
-
-    # Import the orchestrator
-    from app.services.orchestrator import run_with_instructions, set_user_entity
-
+    # Decrypt the API key
+    from app.api.api_keys import decrypt_key
+    decrypted_key = decrypt_key(user_api_key['encrypted_key'])
+    provider = user_api_key['provider']
+    
+    # Build conversation history for smolagents
+    conversation_history = []
+    for msg in messages:
+        conversation_history.append({
+            "role": msg['role'],
+            "content": msg['content']
+        })
+    
     try:
-        # Set the user's entity_id for this request
-        set_user_entity(user['entity_id'])
-
-        # Run orchestrator in a separate thread with conversation context
-        loop = asyncio.get_event_loop()
-        with ThreadPoolExecutor() as executor:
-            result = await loop.run_in_executor(
-                executor,
-                run_with_instructions,
-                full_context
+        # Use smolagents with the appropriate model
+        from smolagents import CodeAgent, LiteLLMModel, Tool
+        from composio import ComposioToolSet, App, Action
+        from app.config import get_settings
+        
+        settings = get_settings()
+        
+        if provider == "openai":
+            # Use LiteLLM for OpenAI
+            model = LiteLLMModel(
+                model_id="gpt-4o-mini",
+                api_key=decrypted_key
             )
-
-        response_text = str(result)
+        elif provider == "anthropic":
+            # Use LiteLLM for Anthropic
+            model = LiteLLMModel(
+                model_id="claude-3-5-sonnet-20241022",
+                api_key=decrypted_key
+            )
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Provider '{provider}' is not supported. Please use OpenAI or Anthropic."
+            )
+        
+        # Initialize Composio toolset
+        composio_toolset = ComposioToolSet(api_key=settings.composio_api_key)
+        
+        # Get tools for the user's entity
+        # For now, we'll get common tools - you can customize based on user's connected services
+        try:
+            tools = composio_toolset.get_tools(
+                apps=[App.GMAIL, App.GOOGLECALENDAR, App.GOOGLEDRIVE],
+                entity_id=user['entity_id'] if user else None
+            )
+        except Exception as e:
+            # If Composio tools fail, continue without them
+            print(f"Warning: Could not load Composio tools: {e}")
+            tools = []
+        
+        # Create agent with the model and tools
+        agent = CodeAgent(
+            tools=tools,
+            model=model,
+            max_steps=5,  # Allow multiple steps for tool usage
+            verbosity_level=1
+        )
+        
+        # Build the prompt with conversation history
+        if conversation_history:
+            history_text = "\n".join([
+                f"{msg['role'].capitalize()}: {msg['content']}"
+                for msg in conversation_history
+            ])
+            full_prompt = f"Previous conversation:\n{history_text}\n\nUser: {request.message}"
+        else:
+            full_prompt = request.message
+        
+        # Run the agent
+        response_text = agent.run(full_prompt)
 
         # Store assistant response
         await database.execute(

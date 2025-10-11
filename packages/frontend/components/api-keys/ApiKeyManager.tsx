@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
+import { apiClient } from '@/lib/api/client'
 
 interface ProviderConfig {
   id: string
@@ -124,13 +125,17 @@ export function ApiKeyManager() {
 
   const loadApiKeys = async () => {
     try {
-      if (typeof window !== 'undefined' && window.electronAPI?.apiKeys) {
-        const result = await window.electronAPI.apiKeys.list()
-        if (result.success && result.providers) {
-          setApiKeys(result.providers)
-        }
-        setHasCheckedKeys(true)
+      // Use backend API instead of Electron
+      const { userEmail } = await import('@/contexts/AppContext').then(m => {
+        const { useApp } = m
+        return { userEmail: 'user@julie.local' } // Default email
+      })
+      
+      const result = await apiClient.listApiKeys('user@julie.local')
+      if (result.success && result.providers) {
+        setApiKeys(result.providers)
       }
+      setHasCheckedKeys(true)
     } catch (err) {
       console.error('Failed to load API keys:', err)
       setHasCheckedKeys(true)
@@ -156,23 +161,21 @@ export function ApiKeyManager() {
     setError(null)
 
     try {
-      if (typeof window !== 'undefined' && window.electronAPI?.apiKeys) {
-        const result = await window.electronAPI.apiKeys.test(selectedProvider, keyInput)
-        
-        if (result.success) {
-          setTestResult({ success: true, message: 'Connection successful!' })
-          toast({
-            title: 'Success',
-            description: 'API key connection test passed!',
-          })
-        } else {
-          setTestResult({ success: false, message: result.error || 'Connection failed' })
-          toast({
-            title: 'Connection Failed',
-            description: result.error || 'Could not connect with this API key',
-            variant: 'destructive',
-          })
-        }
+      const result = await apiClient.testApiKey('user@julie.local', selectedProvider, keyInput)
+      
+      if (result.success) {
+        setTestResult({ success: true, message: result.message || 'Connection successful!' })
+        toast({
+          title: 'Success',
+          description: 'API key connection test passed!',
+        })
+      } else {
+        setTestResult({ success: false, message: result.message || 'Connection failed' })
+        toast({
+          title: 'Connection Failed',
+          description: result.message || 'Could not connect with this API key',
+          variant: 'destructive',
+        })
       }
     } catch (err: any) {
       setTestResult({ success: false, message: err.message || 'Failed to test connection' })
@@ -196,25 +199,23 @@ export function ApiKeyManager() {
     setError(null)
 
     try {
-      if (typeof window !== 'undefined' && window.electronAPI?.apiKeys) {
-        const result = await window.electronAPI.apiKeys.set(selectedProvider, keyInput)
-        
-        if (result.success) {
-          await loadApiKeys()
-          setShowAddDialog(false)
-          resetForm()
-          toast({
-            title: 'API Key Saved',
-            description: `Your ${SUPPORTED_PROVIDERS.find(p => p.id === selectedProvider)?.name} API key has been saved securely.`,
-          })
-        } else {
-          setError(result.error || 'Failed to save API key')
-          toast({
-            title: 'Save Failed',
-            description: result.error || 'Failed to save API key',
-            variant: 'destructive',
-          })
-        }
+      const result = await apiClient.setApiKey('user@julie.local', selectedProvider, keyInput)
+      
+      if (result.success) {
+        await loadApiKeys()
+        setShowAddDialog(false)
+        resetForm()
+        toast({
+          title: 'API Key Saved',
+          description: `Your ${SUPPORTED_PROVIDERS.find(p => p.id === selectedProvider)?.name} API key has been saved securely.`,
+        })
+      } else {
+        setError(result.message || 'Failed to save API key')
+        toast({
+          title: 'Save Failed',
+          description: result.message || 'Failed to save API key',
+          variant: 'destructive',
+        })
       }
     } catch (err: any) {
       setError(err.message || 'Failed to save API key')
@@ -230,22 +231,20 @@ export function ApiKeyManager() {
 
   const handleDeleteApiKey = async (provider: string) => {
     try {
-      if (typeof window !== 'undefined' && window.electronAPI?.apiKeys) {
-        const result = await window.electronAPI.apiKeys.delete(provider)
-        
-        if (result.success) {
-          await loadApiKeys()
-          toast({
-            title: 'API Key Deleted',
-            description: `Your ${provider} API key has been removed.`,
-          })
-        } else {
-          toast({
-            title: 'Delete Failed',
-            description: result.error || 'Failed to delete API key',
-            variant: 'destructive',
-          })
-        }
+      const result = await apiClient.deleteApiKey('user@julie.local', provider)
+      
+      if (result.success) {
+        await loadApiKeys()
+        toast({
+          title: 'API Key Deleted',
+          description: `Your ${provider} API key has been removed.`,
+        })
+      } else {
+        toast({
+          title: 'Delete Failed',
+          description: result.message || 'Failed to delete API key',
+          variant: 'destructive',
+        })
       }
     } catch (err: any) {
       toast({

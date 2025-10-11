@@ -43,7 +43,7 @@ interface AppState {
 // Initial state
 const initialState: AppState = {
   user: null,
-  userEmail: typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null,
+  userEmail: typeof window !== 'undefined' ? (localStorage.getItem('userEmail') || 'user@julie.local') : 'user@julie.local',
   currentSessionId: typeof window !== 'undefined' ? localStorage.getItem('currentSessionId') : null,
   chatHistory: [],
   connectedServices: [],
@@ -195,6 +195,13 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 // Context provider component
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState)
+
+  // Ensure default email is set in localStorage
+  useEffect(() => {
+    if (state.userEmail && typeof window !== 'undefined') {
+      localStorage.setItem('userEmail', state.userEmail)
+    }
+  }, [state.userEmail])
 
   // Apply theme to document
   useEffect(() => {

@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ThemeToggle } from '@/components/theme/theme-toggle'
 
 const navigationItems = [
   { id: 'chat', path: '/chat', label: 'Chat', icon: MessageSquare },
@@ -53,8 +54,14 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center space-x-3 px-2 py-2">
-          <LogoIcon size={32} />
+        <div className="flex items-center space-x-3 px-4 py-4 border-b border-border">
+          <Link href="/chat" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
+            <LogoIcon size={36} />
+            <div className="group-data-[collapsible=icon]:hidden">
+              <h1 className="font-bold text-lg">Julie</h1>
+              <p className="text-xs text-muted-foreground">AI Assistant</p>
+            </div>
+          </Link>
         </div>
       </SidebarHeader>
 
@@ -88,12 +95,17 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <Link href="/chat" className="group-data-[collapsible=icon]:hidden">
-          <Button className="w-full" size="lg">
-            <Zap className="w-4 h-4 mr-2" />
-            New Task
-          </Button>
-        </Link>
+        <div className="space-y-2 p-2">
+          <Link href="/chat" className="group-data-[collapsible=icon]:hidden block">
+            <Button className="w-full" size="lg">
+              <Zap className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+          </Link>
+          <div className="flex items-center justify-center group-data-[collapsible=icon]:justify-center">
+            <ThemeToggle />
+          </div>
+        </div>
       </SidebarFooter>
       
       <SidebarRail />

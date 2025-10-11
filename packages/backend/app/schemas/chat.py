@@ -7,7 +7,7 @@ from typing import Optional, List, Dict
 
 class QueryRequest(BaseModel):
     """One-time query request (stateless)"""
-    email: EmailStr
+    email: str  # Changed from EmailStr to allow local domains
     query: str
 
 
@@ -20,7 +20,7 @@ class QueryResponse(BaseModel):
 
 class ChatRequest(BaseModel):
     """Chat request with memory"""
-    email: EmailStr
+    email: str  # Changed from EmailStr to allow local domains
     session_id: Optional[str] = None  # Optional - will create new session if not provided
     message: str
 
