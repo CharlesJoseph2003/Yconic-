@@ -27,11 +27,11 @@ export function ChatInterface() {
     scrollToBottom()
   }, [tasks])
 
-  const handleTranscription = async () => {
-    if (audioChunks.length === 0) return
+  const handleTranscription = async (chunks: Blob[]) => {
+    if (chunks.length === 0) return
 
     setIsTyping(true)
-    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' })
+    const audioBlob = new Blob(chunks, { type: 'audio/webm' })
     const audioFile = new File([audioBlob], 'audio.webm', {
       type: 'audio/webm',
     })
@@ -56,12 +56,20 @@ export function ChatInterface() {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         const mediaRecorder = new MediaRecorder(stream)
         mediaRecorderRef.current = mediaRecorder
+        
+        const localAudioChunks: Blob[] = []
         mediaRecorder.ondataavailable = (event) => {
           if (event.data.size > 0) {
-            setAudioChunks((prev) => [...prev, event.data])
+            localAudioChunks.push(event.data)
           }
         }
-        mediaRecorder.onstop = handleTranscription
+        
+        mediaRecorder.onstop = () => {
+          handleTranscription(localAudioChunks)
+          // Stop all tracks on the stream
+          stream.getTracks().forEach(track => track.stop());
+        }
+        
         mediaRecorder.start()
         setIsRecording(true)
       } catch (err) {
@@ -236,7 +244,7 @@ export function ChatInterface() {
             onClick={handleMicClick}
             className={`p-2 rounded-lg transition-colors ${
               isRecording
-                ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400'
+                ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400 animate-pulse'
                 : 'hover:bg-accent'
             }`}
           >
