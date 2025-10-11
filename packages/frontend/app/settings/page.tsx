@@ -36,13 +36,7 @@ export default function SettingsPage() {
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground">
-            Manage your application preferences and settings
-          </p>
-        </div>
+      <div className="p-6 space-y-6">
 
         <Tabs defaultValue="appearance" className="space-y-4">
           <TabsList>
@@ -115,9 +109,12 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <Label>Theme Preview</Label>
                   <div className="grid grid-cols-3 gap-4">
-                    <button
+                    <div
                       onClick={() => setTheme('light')}
-                      className={`relative rounded-lg border-2 p-4 hover:border-primary ${
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && setTheme('light')}
+                      className={`relative rounded-lg border-2 p-4 hover:border-primary cursor-pointer ${
                         theme === 'light' ? 'border-primary' : 'border-border'
                       }`}
                     >
@@ -129,11 +126,14 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <span className="absolute bottom-2 left-2 text-xs font-medium">Light</span>
-                    </button>
+                    </div>
 
-                    <button
+                    <div
                       onClick={() => setTheme('dark')}
-                      className={`relative rounded-lg border-2 p-4 hover:border-primary ${
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && setTheme('dark')}
+                      className={`relative rounded-lg border-2 p-4 hover:border-primary cursor-pointer ${
                         theme === 'dark' ? 'border-primary' : 'border-border'
                       }`}
                     >
@@ -145,11 +145,14 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <span className="absolute bottom-2 left-2 text-xs font-medium">Dark</span>
-                    </button>
+                    </div>
 
-                    <button
+                    <div
                       onClick={() => setTheme('system')}
-                      className={`relative rounded-lg border-2 p-4 hover:border-primary ${
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && setTheme('system')}
+                      className={`relative rounded-lg border-2 p-4 hover:border-primary cursor-pointer ${
                         theme === 'system' ? 'border-primary' : 'border-border'
                       }`}
                     >
@@ -161,7 +164,7 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <span className="absolute bottom-2 left-2 text-xs font-medium">System</span>
-                    </button>
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -263,7 +266,7 @@ export default function SettingsPage() {
           <TabsContent value="about" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>About AI Assistant</CardTitle>
+                <CardTitle>About Julie</CardTitle>
                 <CardDescription>
                   Application information and details
                 </CardDescription>

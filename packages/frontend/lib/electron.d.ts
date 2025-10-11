@@ -29,6 +29,19 @@ export interface ElectronAPI {
     list: () => Promise<{ success: boolean; providers?: any[]; error?: string }>
     test: (provider: string, key: string) => Promise<{ success: boolean; error?: string; accountInfo?: any }>
   }
+  
+  mcp: {
+    connect: (serverId: string, config: any) => Promise<{ success: boolean; error?: string; status?: string }>
+    disconnect: (serverId: string) => Promise<{ success: boolean; error?: string; status?: string }>
+    listStatuses: () => Promise<{ success: boolean; statuses?: Record<string, string>; error?: string }>
+    getStatus: (serverId: string) => Promise<{ success: boolean; status?: string; error?: string }>
+    getTools: (serverId: string) => Promise<{ success: boolean; tools?: any[]; error?: string }>
+    callTool: (serverId: string, toolName: string, args: any) => Promise<{ success: boolean; result?: any; error?: string }>
+    getAvailableServers: () => Promise<{ success: boolean; servers?: any[]; error?: string }>
+    getServersByCategory: () => Promise<{ success: boolean; serversByCategory?: Record<string, any[]>; error?: string }>
+    getServerInfo: (serverId: string) => Promise<{ success: boolean; server?: any; error?: string }>
+    searchServers: (query: string) => Promise<{ success: boolean; servers?: any[]; error?: string }>
+  }
 }
 
 export interface BackendMessage {

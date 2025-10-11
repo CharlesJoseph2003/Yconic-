@@ -36,15 +36,7 @@ export function TaskManager() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl font-semibold">Task Management</h2>
-        <p className="text-muted-foreground">
-          View and manage all your AI assistant tasks
-        </p>
-      </div>
-
+    <div className="p-6 space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="p-4 bg-card border border-border rounded-lg">

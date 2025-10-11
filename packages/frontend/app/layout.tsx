@@ -5,8 +5,8 @@ import { Toaster } from '@/components/ui/toaster'
 import '@/styles/globals.css'
 
 export const metadata: Metadata = {
-  title: 'AI Assistant',
-  description: 'Desktop AI Assistant Application',
+  title: 'Julie',
+  description: 'Julie - Your Personal AI Agent',
 }
 
 export default function RootLayout({

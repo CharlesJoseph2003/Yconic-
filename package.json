@@ -1,7 +1,7 @@
 {
-  "name": "ai-assistant",
+  "name": "julie",
   "version": "1.0.0",
-  "description": "Desktop AI Assistant with Electron and React",
+  "description": "Julie - Your Personal AI Agent",
   "main": "packages/electron/main.js",
   "private": true,
   "workspaces": [

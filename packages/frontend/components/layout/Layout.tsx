@@ -2,7 +2,6 @@
 
 import React from 'react'
 import { AppSidebar } from './Sidebar'
-import { Header } from './Header'
 import { useApp } from '@/contexts/AppContext'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 
@@ -15,13 +14,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         
         <SidebarInset className="flex-1 flex flex-col overflow-hidden">
-          {/* Header */}
-          <Header />
-          
-          {/* Main Content */}
-          <main className="flex-1 overflow-auto p-6">
+          {/* Main Content - No Header */}
+          <main className="flex-1 overflow-auto">
             {error && (
-              <div className="mb-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive animate-in fade-in slide-in-from-top-2">
+              <div className="m-6 p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive animate-in fade-in slide-in-from-top-2">
                 <p className="font-medium">Error</p>
                 <p className="text-sm">{error}</p>
               </div>
