@@ -7,10 +7,18 @@ import { useApp } from '@/contexts/AppContext'
 import { useImageAttachment } from '@/hooks/useImageAttachment'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
-const openai = new OpenAI({
-  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true,
-})
+// Lazy initialize OpenAI client only when needed
+let openaiClient: OpenAI | null = null
+
+const getOpenAIClient = () => {
+  if (!openaiClient && process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+    openaiClient = new OpenAI({
+      apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
+      dangerouslyAllowBrowser: true,
+    })
+  }
+  return openaiClient
+}
 
 export function ChatInterface() {
   const { tasks, addTask } = useApp()
@@ -52,6 +60,12 @@ export function ChatInterface() {
 
   const handleTranscription = async (chunks: Blob[]) => {
     if (chunks.length === 0) return
+
+    const openai = getOpenAIClient()
+    if (!openai) {
+      setVoiceError('OpenAI API key not configured. Please add NEXT_PUBLIC_OPENAI_API_KEY to your environment variables.')
+      return
+    }
 
     setIsTyping(true)
     const audioBlob = new Blob(chunks, { type: 'audio/webm' })
