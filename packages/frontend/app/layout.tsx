@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { AppProvider } from '@/contexts/AppContext'
+import { Toaster } from '@/components/ui/toaster'
 import '@/styles/globals.css'
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function RootLayout({
       <body>
         <AppProvider>
           {children}
+          <Toaster />
         </AppProvider>
       </body>
     </html>
