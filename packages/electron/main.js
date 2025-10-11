@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, nativeImage } = require('electron');
 const path = require('path');
 const { fork, spawn } = require('child_process');
 const SecureStorageManager = require('./secureStorage');
@@ -11,6 +11,26 @@ let secureStorage;
 let wakeListenerProcess;
 let wakeListenerStdoutBuffer = '';
 let mcpManager;
+
+function getAssetPath(...segments) {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, ...segments);
+  }
+  return path.join(__dirname, ...segments);
+}
+
+function getIconFilename(type) {
+  if (process.platform === 'darwin') {
+    return type === 'dock' ? 'app-icon.icns' : 'app-icon.png';
+  }
+  if (process.platform === 'win32') {
+    return 'app-icon.ico';
+  }
+  return 'app-icon.png';
+}
+
+const windowIconPath = getAssetPath('assets', getIconFilename('window'));
+const dockIconPath = getAssetPath('assets', getIconFilename('dock'));
 
 // Enable live reload for development
 // Disabled due to path resolution issues - restart manually when needed
@@ -28,6 +48,7 @@ function createWindow() {
     height: 800,
     minWidth: 800,
     minHeight: 600,
+    icon: windowIconPath,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -189,6 +210,19 @@ app.whenReady().then(async () => {
   mcpManager = new MCPManager();
   await mcpManager.initialize();
   
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.yconic.desktop');
+  }
+
+  if (process.platform === 'darwin' && app.dock) {
+    const dockIcon = nativeImage.createFromPath(dockIconPath);
+    if (!dockIcon.isEmpty()) {
+      app.dock.setIcon(dockIcon);
+    } else {
+      console.warn('Failed to load macOS dock icon from', dockIconPath);
+    }
+  }
+
   createWindow();
   startWakeListener();
   
