@@ -45,6 +45,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     test: (provider, key) => ipcRenderer.invoke('api-key-test', { provider, key }),
   },
 
+  // Voice transcription events
+  voice: {
+    onTranscript: (callback) => {
+      const subscription = (_event, transcript) => callback(transcript);
+      ipcRenderer.on('voice-transcript', subscription);
+
+      return () => {
+        ipcRenderer.removeListener('voice-transcript', subscription);
+      };
+    },
+  },
   // MCP (Model Context Protocol) operations
   mcp: {
     connect: (serverId, config) => ipcRenderer.invoke('mcp-connect', { serverId, config }),
