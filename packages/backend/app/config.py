@@ -1,9 +1,10 @@
 """
 Configuration management for the Julie AI Assistant API
 """
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
 from functools import lru_cache
-from typing import List
+from typing import List, Union
 
 
 class Settings(BaseSettings):
@@ -24,8 +25,8 @@ class Settings(BaseSettings):
     # Composio
     composio_api_key: str = "ak_JlLjwjKl_CaU-e20aIoV"
     
-    # CORS
-    cors_origins: List[str] = [
+    # CORS - can be a comma-separated string or a list
+    cors_origins: Union[List[str], str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
@@ -43,9 +44,20 @@ class Settings(BaseSettings):
         "classroom": "ac_IrT1oy469EOR"
     }
     
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    @field_validator('cors_origins', mode='before')
+    @classmethod
+    def parse_cors_origins(cls, v):
+        """Parse CORS origins from string or list"""
+        if isinstance(v, str):
+            # Split by comma and strip whitespace
+            return [origin.strip() for origin in v.split(',')]
+        return v
+    
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
 
 
 @lru_cache()

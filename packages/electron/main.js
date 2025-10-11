@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, safeStorage, nativeImage } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { fork, spawn } = require('child_process');
 const SecureStorageManager = require('./secureStorage');
 const MCPManager = require('./mcp/MCPManager');
