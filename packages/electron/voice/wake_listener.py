@@ -30,10 +30,10 @@ except ImportError:
     )
     sys.exit(1)
 
-WAKE_WORD = "hey assistant"
-STOP_PHRASE = "thanks assistant"
+WAKE_WORD = "hey julie"
 TRANSCRIPT_PREFIX = "TRANSCRIPT::"
 STATUS_PREFIX = "STATUS::"
+SILENCE_TIMEOUT = 3.0  # Seconds of silence before ending transcription
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -103,7 +103,7 @@ def record_command(filename: str, seconds: int = RECORD_SECONDS):
 def transcribe_with_whisper(filename: str) -> str:
     with open(filename, "rb") as audio_file:
         transcription = client.audio.transcriptions.create(
-            model="whisper-1",
+            model="gpt-4o-transcribe",
             file=audio_file
         )
     return transcription.text.strip()
@@ -121,16 +121,42 @@ def main() -> None:
         log(message_calibrating)
         emit_status("calibrating", message_calibrating)
         recognizer.adjust_for_ambient_noise(mic, duration=1.0)
-        message_listening = "Listening for wake word. Say 'Hey Assistant'."
+        message_listening = "Listening for wake word. Say 'Hey Julie'."
         log(message_listening)
         emit_status("listening_for_wake", message_listening)
 
         while True:
             try:
-                audio = recognizer.listen(
-                    mic,
-                    phrase_time_limit=5 if is_active else 3,
-                )
+                if is_active:
+                    # When active, use a shorter timeout to detect silence
+                    audio = recognizer.listen(
+                        mic,
+                        timeout=SILENCE_TIMEOUT,
+                        phrase_time_limit=5,
+                    )
+                else:
+                    # When waiting for wake word, use normal listening
+                    audio = recognizer.listen(
+                        mic,
+                        phrase_time_limit=3,
+                    )
+            except sr.WaitTimeoutError:
+                # Timeout occurred - this means silence was detected
+                if is_active:
+                    # We've had silence for SILENCE_TIMEOUT seconds, end the transcription
+                    full_transcript = " ".join(active_segments).strip()
+                    if full_transcript:
+                        log(f"{TRANSCRIPT_PREFIX}{full_transcript}")
+                    else:
+                        log(f"{TRANSCRIPT_PREFIX}")
+
+                    is_active = False
+                    active_segments.clear()
+                    emit_status("command_complete", "Command captured after silence; sending transcript.")
+                    message_listening = "Returning to wake-word detection. Say 'Hey Julie'."
+                    log(message_listening)
+                    emit_status("listening_for_wake", message_listening)
+                continue
             except Exception as exc:
                 log_error(f"Microphone capture error: {exc}")
                 time.sleep(1)
@@ -148,30 +174,13 @@ def main() -> None:
                     if remainder:
                         active_segments.append(remainder)
                     message_active = (
-                        "Wake word detected! Listening for command. Say 'Thanks Assistant' to finish."
+                        "Wake word detected! Listening for command. Will end after 3 seconds of silence."
                     )
                     log(message_active)
                     emit_status("listening_for_command", message_active)
             else:
-                if STOP_PHRASE in transcript:
-                    before_stop = transcript.split(STOP_PHRASE, 1)[0].strip()
-                    if before_stop:
-                        active_segments.append(before_stop)
-
-                    full_transcript = " ".join(active_segments).strip()
-                    if full_transcript:
-                        log(f"{TRANSCRIPT_PREFIX}{full_transcript}")
-                    else:
-                        log(f"{TRANSCRIPT_PREFIX}")
-
-                    is_active = False
-                    active_segments.clear()
-                    emit_status("command_complete", "Command captured; sending transcript.")
-                    message_listening = "Returning to wake-word detection. Say 'Hey Assistant'."
-                    log(message_listening)
-                    emit_status("listening_for_wake", message_listening)
-                else:
-                    active_segments.append(transcript.strip())
+                # Active listening mode - just collect all speech
+                active_segments.append(transcript.strip())
 
 
 if __name__ == "__main__":
