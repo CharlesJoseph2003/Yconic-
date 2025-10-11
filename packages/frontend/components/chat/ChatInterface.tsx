@@ -1,9 +1,13 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2 } from 'lucide-react'
-import OpenAI from 'openai'
+import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2, X, StopCircle } from 'lucide-react'
 import { useApp } from '@/contexts/AppContext'
+import { apiClient } from '@/lib/api/client'
+import { useToast } from '@/hooks/use-toast'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import OpenAI from 'openai'
 
 const openai = new OpenAI({
   apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
@@ -11,13 +15,23 @@ const openai = new OpenAI({
 })
 
 export function ChatInterface() {
-  const { tasks, addTask } = useApp()
+  const { userEmail, currentSessionId, setSessionId, chatHistory, addChatMessage, setChatHistory } = useApp()
+  const { toast } = useToast()
+  const router = useRouter()
   const [message, setMessage] = useState('')
   const [isRecording, setIsRecording] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const [audioChunks, setAudioChunks] = useState<Blob[]>([])
+  const abortControllerRef = useRef<AbortController | null>(null)
+
+  // Redirect to home if no user email
+  useEffect(() => {
+    if (!userEmail) {
+      router.push('/')
+    }
+  }, [userEmail, router])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -25,7 +39,7 @@ export function ChatInterface() {
 
   useEffect(() => {
     scrollToBottom()
-  }, [tasks])
+  }, [chatHistory])
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -119,28 +133,91 @@ export function ChatInterface() {
     }
   }
 
+  const handleCancelRequest = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+      abortControllerRef.current = null
+      setIsTyping(false)
+
+      // Add a cancelled message to chat
+      const cancelledMessage = {
+        role: 'assistant' as const,
+        content: '🛑 Request cancelled by user.',
+      }
+      addChatMessage(cancelledMessage)
+
+      toast({
+        title: 'Request Cancelled',
+        description: 'The query has been stopped.',
+      })
+    }
+  }
+
   const handleSendMessage = async (overrideMessage?: string) => {
     const outgoing = typeof overrideMessage === 'string' ? overrideMessage : message
 
-    if (!outgoing.trim()) return
+    if (!outgoing.trim() || !userEmail) return
 
+    // Cancel any existing request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+
+    // Create new abort controller for this request
+    abortControllerRef.current = new AbortController()
+
+    // Add user message to chat history immediately
+    const userMessage = {
+      role: 'user' as const,
+      content: outgoing.trim(),
+    }
+    addChatMessage(userMessage)
+    setMessage('')
     setIsTyping(true)
 
     try {
-      // Create a new task
-      const newTask = {
-        id: Date.now().toString(),
-        title: outgoing,
-        status: 'pending' as const,
-        createdAt: new Date(),
+      // Send message to backend with abort signal
+      const response = await apiClient.sendChatMessage({
+        email: userEmail,
+        session_id: currentSessionId || undefined,
+        message: outgoing.trim(),
+      }, abortControllerRef.current.signal)
+
+      // Update session ID if new session
+      if (!currentSessionId && response.session_id) {
+        setSessionId(response.session_id)
       }
 
-      addTask(newTask)
-      setMessage('')
-    } catch (error) {
+      // Add assistant response to chat history
+      const assistantMessage = {
+        role: 'assistant' as const,
+        content: response.response,
+      }
+      addChatMessage(assistantMessage)
+    } catch (error: any) {
+      // Check if the error was due to abort
+      if (error.name === 'AbortError') {
+        console.log('Request was cancelled')
+        return
+      }
+
       console.error('Failed to send message:', error)
+
+      // Add error message to chat
+      const errorMessage = {
+        role: 'assistant' as const,
+        content: `Error: ${error instanceof Error ? error.message : 'Failed to send message. Please try again.'}`,
+      }
+      addChatMessage(errorMessage)
+
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to send message',
+        variant: 'destructive',
+      })
     } finally {
       setIsTyping(false)
+      abortControllerRef.current = null
     }
   }
 
@@ -154,74 +231,65 @@ export function ChatInterface() {
   return (
     <div className="flex flex-col h-full">
       {/* Chat Header */}
-      <div className="p-4 border-b border-border">
-        <h2 className="text-xl font-semibold">AI Assistant Chat</h2>
-        <p className="text-sm text-muted-foreground">
-          Ask me anything or give me a task to complete
-        </p>
+      <div className="p-4 border-b border-border flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-semibold">AI Assistant Chat</h2>
+          <p className="text-sm text-muted-foreground">
+            Ask me anything or give me a task to complete
+          </p>
+        </div>
+        {chatHistory.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setChatHistory([])
+              setSessionId(null)
+            }}
+          >
+            New Chat
+          </Button>
+        )}
       </div>
 
       {/* Messages Area */}
       <div className="flex-1 overflow-auto p-4 space-y-4">
-        {tasks.length === 0 ? (
+        {chatHistory.length === 0 ? (
           <div className="text-center py-12 animate-in fade-in">
             <Bot className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium mb-2">Welcome to AI Assistant</h3>
+            <h3 className="text-lg font-medium mb-2">Welcome to Yconic AI Assistant</h3>
             <p className="text-muted-foreground max-w-md mx-auto">
-              I'm here to help you with various tasks. You can ask me questions,
-              request actions, or connect to different services. What would you
-              like to do?
+              I can help you with Gmail, Calendar, Drive, Docs, Sheets, Tasks, and more!
+              Connect your services in the Connectors page, then start chatting.
             </p>
           </div>
         ) : (
-          tasks.map((task) => (
+          chatHistory.map((msg, index) => (
             <div
-              key={task.id}
-              className="space-y-4 animate-in slide-in-from-bottom"
+              key={index}
+              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom`}
             >
-              {/* User Message */}
-              <div className="flex justify-end">
+              {msg.role === 'user' ? (
+                /* User Message */
                 <div className="max-w-[80%] p-4 bg-primary text-primary-foreground rounded-lg">
                   <div className="flex items-start space-x-3">
                     <div className="flex-1">
-                      <p>{task.title}</p>
-                      <p className="text-xs opacity-70 mt-2">
-                        {new Date(task.createdAt).toLocaleTimeString()}
-                      </p>
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
                     </div>
                     <User className="w-5 h-5 flex-shrink-0" />
                   </div>
                 </div>
-              </div>
-
-              {/* AI Response */}
-              <div className="flex justify-start">
+              ) : (
+                /* AI Response */
                 <div className="max-w-[80%] p-4 bg-card border border-border rounded-lg">
                   <div className="flex items-start space-x-3">
                     <Bot className="w-5 h-5 flex-shrink-0 text-primary" />
                     <div className="flex-1">
-                      <span
-                        className={`inline-block px-2 py-1 rounded text-xs mb-2 ${
-                          task.status === 'completed'
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                            : task.status === 'in-progress'
-                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
-                        }`}
-                      >
-                        {task.status}
-                      </span>
-                      <p className="text-muted-foreground">
-                        {task.status === 'pending'
-                          ? 'Task received and queued'
-                          : task.status === 'in-progress'
-                            ? 'Working on your request...'
-                            : 'Task completed successfully'}
-                      </p>
+                      <p className="whitespace-pre-wrap text-foreground">{msg.content}</p>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           ))
         )}
@@ -283,19 +351,25 @@ export function ChatInterface() {
             )}
           </button>
 
-          <button
-            onClick={() => {
-              void handleSendMessage()
-            }}
-            disabled={!message.trim() || isTyping}
-            className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isTyping ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
+          {isTyping ? (
+            <button
+              onClick={handleCancelRequest}
+              className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors animate-in fade-in"
+              title="Cancel request"
+            >
+              <StopCircle className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                void handleSendMessage()
+              }}
+              disabled={!message.trim()}
+              className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
               <Send className="w-4 h-4" />
-            )}
-          </button>
+            </button>
+          )}
         </div>
       </div>
     </div>

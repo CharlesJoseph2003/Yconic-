@@ -1,6 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react'
+import type { ChatMessage } from '@/lib/api/types'
 
 // Types
 interface Task {
@@ -28,6 +29,10 @@ interface User {
 
 interface AppState {
   user: User | null
+  userEmail: string | null
+  currentSessionId: string | null
+  chatHistory: ChatMessage[]
+  connectedServices: string[]
   tasks: Task[]
   connectors: Connector[]
   isLoading: boolean
@@ -38,6 +43,10 @@ interface AppState {
 // Initial state
 const initialState: AppState = {
   user: null,
+  userEmail: typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null,
+  currentSessionId: typeof window !== 'undefined' ? localStorage.getItem('currentSessionId') : null,
+  chatHistory: [],
+  connectedServices: [],
   tasks: [],
   connectors: [],
   isLoading: false,
@@ -50,6 +59,11 @@ const ActionTypes = {
   SET_LOADING: 'SET_LOADING',
   SET_ERROR: 'SET_ERROR',
   SET_USER: 'SET_USER',
+  SET_USER_EMAIL: 'SET_USER_EMAIL',
+  SET_SESSION_ID: 'SET_SESSION_ID',
+  SET_CHAT_HISTORY: 'SET_CHAT_HISTORY',
+  ADD_CHAT_MESSAGE: 'ADD_CHAT_MESSAGE',
+  SET_CONNECTED_SERVICES: 'SET_CONNECTED_SERVICES',
   SET_TASKS: 'SET_TASKS',
   ADD_TASK: 'ADD_TASK',
   UPDATE_TASK: 'UPDATE_TASK',
@@ -63,6 +77,11 @@ type Action =
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'SET_USER'; payload: User | null }
+  | { type: 'SET_USER_EMAIL'; payload: string | null }
+  | { type: 'SET_SESSION_ID'; payload: string | null }
+  | { type: 'SET_CHAT_HISTORY'; payload: ChatMessage[] }
+  | { type: 'ADD_CHAT_MESSAGE'; payload: ChatMessage }
+  | { type: 'SET_CONNECTED_SERVICES'; payload: string[] }
   | { type: 'SET_TASKS'; payload: Task[] }
   | { type: 'ADD_TASK'; payload: Task }
   | { type: 'UPDATE_TASK'; payload: Partial<Task> & { id: string } }
@@ -76,19 +95,48 @@ function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case ActionTypes.SET_LOADING:
       return { ...state, isLoading: action.payload }
-    
+
     case ActionTypes.SET_ERROR:
       return { ...state, error: action.payload, isLoading: false }
-    
+
     case ActionTypes.SET_USER:
       return { ...state, user: action.payload }
-    
+
+    case ActionTypes.SET_USER_EMAIL:
+      if (typeof window !== 'undefined') {
+        if (action.payload) {
+          localStorage.setItem('userEmail', action.payload)
+        } else {
+          localStorage.removeItem('userEmail')
+        }
+      }
+      return { ...state, userEmail: action.payload }
+
+    case ActionTypes.SET_SESSION_ID:
+      if (typeof window !== 'undefined') {
+        if (action.payload) {
+          localStorage.setItem('currentSessionId', action.payload)
+        } else {
+          localStorage.removeItem('currentSessionId')
+        }
+      }
+      return { ...state, currentSessionId: action.payload }
+
+    case ActionTypes.SET_CHAT_HISTORY:
+      return { ...state, chatHistory: action.payload }
+
+    case ActionTypes.ADD_CHAT_MESSAGE:
+      return { ...state, chatHistory: [...state.chatHistory, action.payload] }
+
+    case ActionTypes.SET_CONNECTED_SERVICES:
+      return { ...state, connectedServices: action.payload }
+
     case ActionTypes.SET_TASKS:
       return { ...state, tasks: action.payload }
-    
+
     case ActionTypes.ADD_TASK:
       return { ...state, tasks: [...state.tasks, action.payload] }
-    
+
     case ActionTypes.UPDATE_TASK:
       return {
         ...state,
@@ -96,16 +144,16 @@ function appReducer(state: AppState, action: Action): AppState {
           task.id === action.payload.id ? { ...task, ...action.payload } : task
         ),
       }
-    
+
     case ActionTypes.DELETE_TASK:
       return {
         ...state,
         tasks: state.tasks.filter(task => task.id !== action.payload),
       }
-    
+
     case ActionTypes.SET_CONNECTORS:
       return { ...state, connectors: action.payload }
-    
+
     case ActionTypes.UPDATE_CONNECTOR:
       return {
         ...state,
@@ -113,10 +161,10 @@ function appReducer(state: AppState, action: Action): AppState {
           connector.id === action.payload.id ? { ...connector, ...action.payload } : connector
         ),
       }
-    
+
     case ActionTypes.SET_THEME:
       return { ...state, theme: action.payload }
-    
+
     default:
       return state
   }
@@ -127,6 +175,11 @@ interface AppContextType extends AppState {
   setLoading: (loading: boolean) => void
   setError: (error: string | null) => void
   setUser: (user: User | null) => void
+  setUserEmail: (email: string | null) => void
+  setSessionId: (sessionId: string | null) => void
+  setChatHistory: (history: ChatMessage[]) => void
+  addChatMessage: (message: ChatMessage) => void
+  setConnectedServices: (services: string[]) => void
   setTasks: (tasks: Task[]) => void
   addTask: (task: Task) => void
   updateTask: (task: Partial<Task> & { id: string }) => void
@@ -167,6 +220,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoading: (loading: boolean) => dispatch({ type: ActionTypes.SET_LOADING, payload: loading }),
     setError: (error: string | null) => dispatch({ type: ActionTypes.SET_ERROR, payload: error }),
     setUser: (user: User | null) => dispatch({ type: ActionTypes.SET_USER, payload: user }),
+    setUserEmail: (email: string | null) => dispatch({ type: ActionTypes.SET_USER_EMAIL, payload: email }),
+    setSessionId: (sessionId: string | null) => dispatch({ type: ActionTypes.SET_SESSION_ID, payload: sessionId }),
+    setChatHistory: (history: ChatMessage[]) => dispatch({ type: ActionTypes.SET_CHAT_HISTORY, payload: history }),
+    addChatMessage: (message: ChatMessage) => dispatch({ type: ActionTypes.ADD_CHAT_MESSAGE, payload: message }),
+    setConnectedServices: (services: string[]) => dispatch({ type: ActionTypes.SET_CONNECTED_SERVICES, payload: services }),
     setTasks: (tasks: Task[]) => dispatch({ type: ActionTypes.SET_TASKS, payload: tasks }),
     addTask: (task: Task) => dispatch({ type: ActionTypes.ADD_TASK, payload: task }),
     updateTask: (task: Partial<Task> & { id: string }) => dispatch({ type: ActionTypes.UPDATE_TASK, payload: task }),
