@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
 const path = require('path');
-const { fork } = require('child_process');
+const { fork, spawn } = require('child_process');
 const SecureStorageManager = require('./secureStorage');
 const MCPManager = require('./mcp/MCPManager');
 
@@ -8,6 +8,8 @@ const MCPManager = require('./mcp/MCPManager');
 let mainWindow;
 let backendProcess;
 let secureStorage;
+let wakeListenerProcess;
+let wakeListenerStdoutBuffer = '';
 let mcpManager;
 
 // Enable live reload for development
@@ -84,6 +86,84 @@ function startBackendProcess() {
   });
 }
 
+function startWakeListener() {
+  if (wakeListenerProcess) {
+    return;
+  }
+
+  const pythonExecutable =
+    process.env.PYTHON ||
+    process.env.PYTHON_PATH ||
+    (process.platform === 'win32' ? 'python' : 'python3');
+  const scriptPath = path.join(__dirname, 'voice', 'wake_listener.py');
+
+  try {
+    wakeListenerProcess = spawn(pythonExecutable, [scriptPath], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env }
+    });
+  } catch (error) {
+    console.error('Failed to spawn wake listener process:', error);
+    wakeListenerProcess = null;
+    return;
+  }
+
+  wakeListenerProcess.stdout.on('data', (data) => {
+    wakeListenerStdoutBuffer += data.toString();
+    const lines = wakeListenerStdoutBuffer.split(/\r?\n/);
+    wakeListenerStdoutBuffer = lines.pop() ?? '';
+    lines.forEach((line) => {
+      handleWakeListenerLine(line);
+    });
+  });
+
+  wakeListenerProcess.stderr.on('data', (data) => {
+    console.error(`[WakeListener] ${data.toString().trim()}`);
+  });
+
+  wakeListenerProcess.on('error', (error) => {
+    console.error('Wake listener process error:', error);
+  });
+
+  wakeListenerProcess.on('exit', (code, signal) => {
+    if (wakeListenerStdoutBuffer) {
+      handleWakeListenerLine(wakeListenerStdoutBuffer);
+      wakeListenerStdoutBuffer = '';
+    }
+    console.log(
+      `Wake listener exited with code ${code ?? 'null'} signal ${signal ?? 'null'}`
+    );
+    wakeListenerProcess = null;
+  });
+}
+
+function stopWakeListener() {
+  if (!wakeListenerProcess) {
+    return;
+  }
+
+  wakeListenerProcess.kill();
+  wakeListenerProcess = null;
+  wakeListenerStdoutBuffer = '';
+}
+
+function handleWakeListenerLine(rawLine) {
+  const line = rawLine.trim();
+  if (!line) {
+    return;
+  }
+
+  console.log(`[WakeListener] ${line}`);
+
+  const transcriptPrefix = 'TRANSCRIPT::';
+  if (line.startsWith(transcriptPrefix)) {
+    const transcript = line.slice(transcriptPrefix.length).trim();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('voice-transcript', transcript);
+    }
+  }
+}
+
 // App event handlers
 app.whenReady().then(async () => {
   // Initialize secure storage
@@ -94,6 +174,7 @@ app.whenReady().then(async () => {
   await mcpManager.initialize();
   
   createWindow();
+  startWakeListener();
   
   // Start backend process in production
   if (process.env.NODE_ENV !== 'development') {
@@ -111,6 +192,8 @@ app.on('window-all-closed', () => {
   if (backendProcess) {
     backendProcess.kill();
   }
+
+  stopWakeListener();
   
   if (process.platform !== 'darwin') {
     app.quit();
@@ -131,6 +214,8 @@ app.on('before-quit', async () => {
   if (backendProcess) {
     backendProcess.kill();
   }
+
+  stopWakeListener();
 });
 
 // Security: Prevent new window creation
