@@ -3,6 +3,7 @@ const path = require('path');
 const { fork } = require('child_process');
 const SecureStorageManager = require('./secureStorage');
 const MCPManager = require('./mcp/MCPManager');
+const { registerChatHandlers } = require('./ipc/chatHandlers');
 
 // Keep a global reference of the window object
 let mainWindow;
@@ -92,6 +93,9 @@ app.whenReady().then(async () => {
   // Initialize MCP Manager
   mcpManager = new MCPManager();
   await mcpManager.initialize();
+  
+  // Register chat IPC handlers
+  registerChatHandlers();
   
   createWindow();
   

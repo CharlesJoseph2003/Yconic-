@@ -86,68 +86,68 @@
     - Create destroy() to delete database file and secure overwrite
     - _Requirements: 9.2, 9.3, 9.4_
 
-- [ ] 4. Implement Chat Storage Service
-  - [ ] 4.1 Create ChatStorageService class
+- [x] 4. Implement Chat Storage Service
+  - [x] 4.1 Create ChatStorageService class
     - Initialize with DatabaseManager and EncryptionManager
     - Create initialize() method to set up both managers
     - _Requirements: 2.1, 3.1_
 
-  - [ ] 4.2 Implement conversation management
+  - [x] 4.2 Implement conversation management
     - Create createConversation() with title and provider
     - Create getConversations() that returns decrypted data
     - Create deleteConversation() with confirmation
     - Create updateConversationTitle() method
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
 
-  - [ ] 4.3 Implement message management
+  - [x] 4.3 Implement message management
     - Create saveMessage() that encrypts before storing
     - Create getMessages() that decrypts after retrieval
     - Handle encryption/decryption errors gracefully
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-  - [ ] 4.4 Implement export functionality
+  - [x] 4.4 Implement export functionality
     - Create exportConversation() for single conversation
     - Create exportAllData() for full export
     - Support both encrypted (DB copy) and plaintext (JSON) formats
     - Add security warnings for plaintext export
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
 
-  - [ ] 4.5 Add maintenance operations
+  - [x] 4.5 Add maintenance operations
     - Create compactDatabase() wrapper
     - Create getStorageStats() for UI display
     - _Requirements: 11.4_
 
-  - [ ] 4.6 Implement data deletion
+  - [x] 4.6 Implement data deletion
     - Create deleteAllData() method
     - Delete database file
     - Remove master key from keychain
     - Attempt secure overwrite
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
 
-- [ ] 5. Implement Provider Manager
-  - [ ] 5.1 Create ProviderManager class
+- [x] 5. Implement Provider Manager
+  - [x] 5.1 Create ProviderManager class
     - Set up provider registry
     - Initialize API clients for each provider
     - _Requirements: 1.1, 7.1_
 
-  - [ ] 5.2 Implement provider discovery
+  - [x] 5.2 Implement provider discovery
     - Create getAvailableProviders() that checks configured API keys
     - Create getProvider() to get specific provider details
     - _Requirements: 1.2, 1.3, 7.1_
 
-  - [ ] 5.3 Implement API call methods
+  - [x] 5.3 Implement API call methods
     - Create sendMessage() for synchronous calls
     - Create streamMessage() for streaming responses
     - Use configured API keys from keychain
     - _Requirements: 1.4, 7.3_
 
-  - [ ] 5.4 Add provider validation
+  - [x] 5.4 Add provider validation
     - Create validateProvider() to check API key validity
     - Create testConnection() to verify provider is accessible
     - _Requirements: 1.5, 7.5_
 
-- [ ] 6. Implement IPC handlers
-  - [ ] 6.1 Create conversation IPC handlers
+- [x] 6. Implement IPC handlers
+  - [x] 6.1 Create conversation IPC handlers
     - Implement chat:createConversation handler
     - Implement chat:getConversations handler
     - Implement chat:deleteConversation handler
@@ -155,24 +155,24 @@
     - Add input validation for all handlers
     - _Requirements: 6.1, 6.2, 6.3_
 
-  - [ ] 6.2 Create message IPC handlers
+  - [x] 6.2 Create message IPC handlers
     - Implement chat:sendMessage handler
     - Implement chat:getMessages handler
     - Handle streaming responses if needed
     - _Requirements: 6.1, 6.2, 6.5_
 
-  - [ ] 6.3 Create provider IPC handlers
+  - [x] 6.3 Create provider IPC handlers
     - Implement chat:getProviders handler
     - Implement chat:validateProvider handler
     - _Requirements: 6.5, 7.1_
 
-  - [ ] 6.4 Create maintenance IPC handlers
+  - [x] 6.4 Create maintenance IPC handlers
     - Implement chat:exportConversation handler
     - Implement chat:compactDatabase handler
     - Implement chat:deleteAllData handler
     - _Requirements: 6.5, 8.1, 9.1_
 
-  - [ ] 6.5 Add error handling to all IPC handlers
+  - [x] 6.5 Add error handling to all IPC handlers
     - Wrap all handlers in try-catch
     - Return structured errors without exposing internals
     - Log errors securely
