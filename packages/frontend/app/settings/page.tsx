@@ -1,6 +1,6 @@
 'use client'
 
-import { Layout } from '@/components/Layout'
+import { Layout } from '@/components/layout'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { useTheme } from 'next-themes'
 import { Moon, Sun, Monitor, Palette, Bell, Shield, Info } from 'lucide-react'
-import { DataCleanup } from '@/components/DataCleanup'
+import { DataCleanup } from '@/components/api-keys'
 import { useToast } from '@/hooks/use-toast'
 import { useState, useEffect } from 'react'
 

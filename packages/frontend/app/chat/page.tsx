@@ -1,5 +1,5 @@
-import { Layout } from '@/components/Layout'
-import { ChatInterface } from '@/components/ChatInterface'
+import { Layout } from '@/components/layout'
+import { ChatInterface } from '@/components/chat'
 
 export default function ChatPage() {
   return (

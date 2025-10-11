@@ -1,5 +1,5 @@
-import { Layout } from '@/components/Layout'
-import { ServiceConnectors } from '@/components/ServiceConnectors'
+import { Layout } from '@/components/layout'
+import { ServiceConnectors } from '@/components/connectors'
 
 export default function ConnectorsPage() {
   return (

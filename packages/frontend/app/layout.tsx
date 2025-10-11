@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { AppProvider } from '@/contexts/AppContext'
-import { ThemeProvider } from '@/components/theme-provider'
+import { ThemeProvider } from '@/components/theme'
 import { Toaster } from '@/components/ui/toaster'
 import '@/styles/globals.css'
 
