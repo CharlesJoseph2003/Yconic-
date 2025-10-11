@@ -42,3 +42,25 @@ packages/electron/dist/
 # Temporary files
 *.tmp
 .cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Python Backend
+packages/backend/python/data/*.db
+packages/backend/python/data/*.db-wal
+packages/backend/python/data/*.db-shm
+*.db
+*.db-wal
+*.db-shm

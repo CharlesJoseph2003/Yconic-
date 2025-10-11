@@ -1,6 +1,6 @@
-# Julie - Your Personal AI Agent
+# Julie - Your Personal AI Assistant
 
-A powerful desktop AI agent built with **Electron**, **Next.js**, and **TypeScript**. Features a modern UI, secure API key management, and multi-service AI integration.
+A powerful AI assistant with **Electron** desktop app, **Next.js** frontend, and **Python FastAPI** backend. Features Google Workspace integration, secure API key management, and conversational AI with memory.
 
 ## 🚀 Features
 
@@ -19,9 +19,18 @@ A powerful desktop AI agent built with **Electron**, **Next.js**, and **TypeScri
 - **Service Connectors** - Easy integration with external services
 - **TypeScript** - Full type safety across the application
 
+## 📚 Documentation
+
+- **[Quick Start Guide](./docs/guides/quick-start.md)** - Get started in minutes
+- **[Integration Guide](./docs/guides/integration-guide.md)** - Detailed setup instructions
+- **[Testing Guide](./docs/guides/testing-guide.md)** - How to test the application
+- **[Architecture](./docs/architecture/)** - System architecture and design
+- **[Full Documentation](./docs/README.md)** - Complete documentation index
+
 ## 📋 Prerequisites
 
 - Node.js 18+ and npm
+- Python 3.8+ and pip
 - macOS, Windows, or Linux
 
 ## 🛠️ Installation

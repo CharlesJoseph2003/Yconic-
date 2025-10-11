@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, Mic, MicOff, Paperclip, Bot, User, Loader2, X, StopCircle } from 'lucide-react'
+import { Send, Mic, MicOff, Paperclip, User, Loader2, X, StopCircle } from 'lucide-react'
+import { LogoIcon } from '@/components/ui/logo'
 import { useApp } from '@/contexts/AppContext'
 import { apiClient } from '@/lib/api/client'
 import { useToast } from '@/hooks/use-toast'
@@ -298,34 +299,12 @@ export function ChatInterface() {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Chat Header */}
-      <div className="p-4 border-b border-border flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">AI Assistant Chat</h2>
-          <p className="text-sm text-muted-foreground">
-            Ask me anything or give me a task to complete
-          </p>
-        </div>
-        {chatHistory.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setChatHistory([])
-              setSessionId(null)
-            }}
-          >
-            New Chat
-          </Button>
-        )}
-      </div>
-
       {/* Messages Area */}
-      <div className="flex-1 overflow-auto p-4 space-y-4">
+      <div className="flex-1 overflow-auto p-6 space-y-4">
         {chatHistory.length === 0 ? (
           <div className="text-center py-12 animate-in fade-in">
-            <Bot className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium mb-2">Welcome to Yconic AI Assistant</h3>
+            <LogoIcon size={64} className="mx-auto mb-4 opacity-60" />
+            <h3 className="text-lg font-medium mb-2">Welcome to Julie</h3>
             <p className="text-muted-foreground max-w-md mx-auto">
               I can help you with Gmail, Calendar, Drive, Docs, Sheets, Tasks, and more!
               Connect your services in the Connectors page, then start chatting.
@@ -351,7 +330,7 @@ export function ChatInterface() {
                 /* AI Response */
                 <div className="max-w-[80%] p-4 bg-card border border-border rounded-lg">
                   <div className="flex items-start space-x-3">
-                    <Bot className="w-5 h-5 flex-shrink-0 text-primary" />
+                    <LogoIcon size={20} className="flex-shrink-0" />
                     <div className="flex-1">
                       <p className="whitespace-pre-wrap text-foreground">{msg.content}</p>
                     </div>
@@ -366,7 +345,7 @@ export function ChatInterface() {
           <div className="flex justify-start animate-in fade-in">
             <div className="p-4 bg-card border border-border rounded-lg">
               <div className="flex items-center space-x-3">
-                <Bot className="w-5 h-5 text-primary" />
+                <LogoIcon size={20} />
                 <div className="flex space-x-1">
                   <div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
                   <div
